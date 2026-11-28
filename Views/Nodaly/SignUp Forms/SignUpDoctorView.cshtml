@@ -1,0 +1,75 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Sign Up - Doctor";
+    var clinics = ViewBag.Clinics as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+}
+
+<h1>Nodaly</h1>
+<h2>Doctor Registration</h2>
+
+@if (ViewBag.Error != null)
+{
+    <p>@ViewBag.Error</p>
+}
+
+<form asp-controller="Nodaly" asp-action="SignUpDoctor" method="post">
+
+    <fieldset>
+        <legend>Account Details</legend>
+
+        <div>
+            <label for="fullName">Full Name</label><br />
+            <input type="text" id="fullName" name="fullName" required />
+        </div>
+
+        <div>
+            <label for="email">Email</label><br />
+            <input type="email" id="email" name="email" required />
+        </div>
+
+        <div>
+            <label for="contactNumber">Contact Number</label><br />
+            <input type="tel" id="contactNumber" name="contactNumber" required />
+        </div>
+
+        <div>
+            <label for="password">Password</label><br />
+            <input type="password" id="password" name="password" required />
+        </div>
+
+        <div>
+            <label for="confirmPassword">Confirm Password</label><br />
+            <input type="password" id="confirmPassword" name="confirmPassword" required />
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>Doctor Details</legend>
+
+        <div>
+            <label for="specialization">Specialization</label><br />
+            <input type="text" id="specialization" name="specialization" required />
+        </div>
+
+        <div>
+            <label for="licenseNumber">PRC License Number</label><br />
+            <input type="text" id="licenseNumber" name="licenseNumber" required />
+        </div>
+
+        <div>
+            <label for="clinicId">Clinic</label><br />
+            <select id="clinicId" name="clinicId" required>
+                <option value="">-- Select Clinic --</option>
+                @foreach (var c in clinics)
+                {
+                    <option value="@c.Value">@c.Text</option>
+                }
+            </select>
+        </div>
+    </fieldset>
+
+    <button type="submit">Sign Up</button>
+    <a asp-controller="Nodaly" asp-action="SignUp">Back</a>
+</form>
+
+<p>Already have an account? <a asp-controller="Nodaly" asp-action="SignIn">Sign In</a></p>

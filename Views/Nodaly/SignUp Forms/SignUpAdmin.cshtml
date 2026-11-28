@@ -1,0 +1,52 @@
+﻿@{
+    ViewData["Title"] = "Sign Up - Admin";
+}
+
+<h1>Nodaly</h1>
+<h2>Admin Registration</h2>
+
+<form asp-controller="Nodaly" asp-action="SignUpAdmin" method="post">
+
+    <fieldset>
+        <legend>Account Details</legend>
+
+        <div>
+            <label for="fullName">Full Name</label><br />
+            <input type="text" id="fullName" name="fullName" required />
+        </div>
+
+        <div>
+            <label for="email">Email</label><br />
+            <input type="email" id="email" name="email" required />
+        </div>
+
+        <div>
+            <label for="contactNumber">Contact Number</label><br />
+            <input type="tel" id="contactNumber" name="contactNumber" required />
+        </div>
+
+        <div>
+            <label for="password">Password</label><br />
+            <input type="password" id="password" name="password" required />
+        </div>
+
+        <div>
+            <label for="confirmPassword">Confirm Password</label><br />
+            <input type="password" id="confirmPassword" name="confirmPassword" required />
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>Authorization</legend>
+
+        <div>
+            <label for="adminCode">Admin Access Code</label><br />
+            <input type="password" id="adminCode" name="adminCode" required />
+        </div>
+    </fieldset>
+
+    <button type="submit">Sign Up</button>
+    <a asp-controller="Nodaly" asp-action="SignUp">Back</a>
+</form>
+
+<p>Already have an account? <a asp-controller="Nodaly" asp-action="SignIn">Sign In</a></p>

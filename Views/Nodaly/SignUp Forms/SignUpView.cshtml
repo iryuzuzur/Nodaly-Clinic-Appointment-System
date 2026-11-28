@@ -1,0 +1,28 @@
+﻿@{
+    ViewData["Title"] = "Sign Up";
+}
+
+<h1>Nodaly</h1>
+<h2>Create an Account</h2>
+
+@if (ViewBag.Error != null)
+{
+    <p>@ViewBag.Error</p>
+}
+
+<form asp-controller="Nodaly" asp-action="SignUp" method="post">
+    <div>
+        <label for="role">Register as</label><br />
+        <select id="role" name="role" required>
+            <option value="">-- Select Role --</option>
+            <option value="Patient">Patient</option>
+            <option value="Doctor">Doctor</option>
+            <option value="Clinic">Clinic (requires admin approval)</option>
+            <option value="Admin">Admin (requires access code)</option>
+        </select>
+    </div>
+
+    <button type="submit">Proceed</button>
+</form>
+
+<p>Already have an account? <a asp-controller="Nodaly" asp-action="SignIn">Sign In</a></p>

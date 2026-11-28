@@ -1,0 +1,68 @@
+﻿@{
+    ViewData["Title"] = "Sign Up - Clinic";
+}
+
+<h1>Nodaly</h1>
+<h2>Clinic Application</h2>
+<p>Your application will be reviewed by an administrator before you can sign in.</p>
+
+@if (ViewBag.Error != null)
+{
+    <p>@ViewBag.Error</p>
+}
+
+<form asp-controller="Nodaly" asp-action="SignUpClinic" method="post">
+
+    <fieldset>
+        <legend>Account Details</legend>
+
+        <div>
+            <label for="contactPerson">Owner / Contact Person</label><br />
+            <input type="text" id="contactPerson" name="contactPerson" required />
+        </div>
+
+        <div>
+            <label for="email">Email</label><br />
+            <input type="email" id="email" name="email" required />
+        </div>
+
+        <div>
+            <label for="contactNumber">Contact Number</label><br />
+            <input type="tel" id="contactNumber" name="contactNumber" required />
+        </div>
+
+        <div>
+            <label for="password">Password</label><br />
+            <input type="password" id="password" name="password" required />
+        </div>
+
+        <div>
+            <label for="confirmPassword">Confirm Password</label><br />
+            <input type="password" id="confirmPassword" name="confirmPassword" required />
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>Clinic Details</legend>
+
+        <div>
+            <label for="clinicName">Clinic Name</label><br />
+            <input type="text" id="clinicName" name="clinicName" required />
+        </div>
+
+        <div>
+            <label for="clinicAddress">Clinic Address</label><br />
+            <textarea id="clinicAddress" name="clinicAddress" rows="3" required></textarea>
+        </div>
+
+        <div>
+            <label for="businessPermitNumber">Business Permit Number</label><br />
+            <input type="text" id="businessPermitNumber" name="businessPermitNumber" required />
+        </div>
+    </fieldset>
+
+    <button type="submit">Submit Application</button>
+    <a asp-controller="Nodaly" asp-action="SignUp">Back</a>
+</form>
+
+<p>Already have an account? <a asp-controller="Nodaly" asp-action="SignIn">Sign In</a></p>
