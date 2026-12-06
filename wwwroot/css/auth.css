@@ -687,3 +687,348 @@ body.auth-body {
         padding: 18px;
     }
 }
+
+
+/* =========================================
+   PATIENT REGISTRATION PAGE
+========================================= */
+
+.patient-form-content {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.patient-form-content .auth-heading {
+    font-size: clamp(38px, 3.2vw, 54px);
+}
+
+.patient-form-content .auth-subheading {
+    font-size: 18px;
+    margin-bottom: 28px;
+}
+
+.patient-form-section {
+    margin-top: 25px;
+}
+
+.patient-section-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--nodaly-navy);
+    margin-bottom: 17px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--nodaly-border);
+}
+
+.patient-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+}
+
+.patient-full-width {
+    grid-column: 1 / -1;
+}
+
+.patient-form-content .auth-field {
+    margin-bottom: 0;
+}
+
+.patient-form-content .auth-label {
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+.patient-form-content .auth-input {
+    width: 100%;
+    min-height: 58px;
+    padding: 13px 16px;
+    font-size: 15px;
+    border: 1px solid var(--nodaly-border);
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: var(--nodaly-text);
+    box-sizing: border-box;
+}
+
+.patient-form-content .auth-input:focus {
+    outline: none;
+    border-color: var(--nodaly-blue);
+    box-shadow: 0 0 0 3px rgba(0, 122, 173, 0.12);
+}
+
+.patient-form-content .auth-input::placeholder {
+    color: #9AA7B4;
+    font-size: 14px;
+}
+
+.patient-form-content select.auth-input {
+    cursor: pointer;
+}
+
+.patient-address {
+    resize: vertical;
+    min-height: 95px !important;
+    font-family: 'Open Sans', sans-serif;
+}
+
+.patient-form-content .auth-button {
+    width: 100%;
+    min-height: 62px;
+    margin-top: 28px;
+    font-size: 17px;
+}
+
+.patient-navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+    font-size: 14px;
+}
+
+.patient-navigation p {
+    margin: 0;
+    color: var(--nodaly-muted);
+}
+
+.patient-navigation .auth-link {
+    color: var(--nodaly-blue);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.patient-navigation .auth-link:hover {
+    text-decoration: underline;
+}
+
+
+/* TABLET */
+@media (max-width: 1100px) {
+    .patient-form-content {
+        max-width: 760px;
+    }
+
+    .patient-form-grid {
+        gap: 16px;
+    }
+
+    .patient-form-content .auth-input {
+        min-height: 54px;
+    }
+}
+
+
+/* MOBILE */
+@media (max-width: 650px) {
+    .patient-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .patient-full-width {
+        grid-column: auto;
+    }
+
+    .patient-form-section {
+        margin-top: 22px;
+    }
+
+    .patient-section-title {
+        font-size: 17px;
+    }
+
+    .patient-form-content .auth-heading {
+        font-size: 34px;
+    }
+
+    .patient-navigation {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+
+/* =========================================
+   PATIENT REGISTRATION - MODERN AUTH STYLE
+   ========================================= */
+
+.patient-form-content {
+    font-family: 'Open Sans', sans-serif;
+    max-width: 900px;
+    width: 100%;
+}
+
+/* Headings */
+.patient-form-content h2,
+.patient-section-title {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    color: var(--nodaly-navy);
+}
+
+.patient-section-title {
+    font-size: 21px;
+    margin: 32px 0 18px;
+    letter-spacing: -0.4px;
+}
+
+/* Form layout */
+.patient-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 24px;
+}
+
+.patient-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+}
+
+.patient-full-width {
+    grid-column: 1 / -1;
+}
+
+/* Labels */
+.patient-form-group label {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--nodaly-navy);
+    letter-spacing: 0.1px;
+}
+
+/* Input fields */
+.patient-form-group input,
+.patient-form-group select,
+.patient-form-group textarea {
+    width: 100%;
+    min-height: 62px;
+    padding: 16px 19px;
+
+    font-family: 'Open Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--nodaly-text);
+
+    background: var(--nodaly-white);
+    border: 1px solid var(--nodaly-border);
+    border-radius: 12px;
+
+    outline: none;
+    box-shadow: none;
+    transition: border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                background-color 0.2s ease;
+}
+
+/* Textarea */
+.patient-form-group textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+/* Placeholder */
+.patient-form-group input::placeholder,
+.patient-form-group textarea::placeholder {
+    font-family: 'Open Sans', sans-serif;
+    font-size: 14px;
+    color: #9AA7B4;
+    opacity: 1;
+}
+
+/* Focus state */
+.patient-form-group input:focus,
+.patient-form-group select:focus,
+.patient-form-group textarea:focus {
+    border-color: var(--nodaly-blue);
+    background: #FFFFFF;
+    box-shadow: 0 0 0 4px rgba(0, 122, 173, 0.09);
+}
+
+/* Section spacing */
+.patient-form-section {
+    margin-bottom: 30px;
+}
+
+/* Submit button */
+.patient-form-content .auth-submit-button {
+    width: 100%;
+    min-height: 70px;
+    margin-top: 10px;
+
+    font-family: 'Montserrat', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+
+    color: #FFFFFF;
+    background: var(--nodaly-blue);
+    border: none;
+    border-radius: 12px;
+
+    transition: background-color 0.2s ease,
+                transform 0.2s ease;
+}
+
+.patient-form-content .auth-submit-button:hover {
+    background: var(--nodaly-navy);
+    transform: translateY(-1px);
+}
+
+/* Navigation links */
+.patient-navigation-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 24px;
+
+    font-family: 'Open Sans', sans-serif;
+    font-size: 14px;
+    color: var(--nodaly-muted);
+}
+
+.patient-navigation-links a {
+    color: var(--nodaly-blue);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.patient-navigation-links a:hover {
+    text-decoration: underline;
+}
+
+/* Responsive layout */
+@media (max-width: 650px) {
+    .patient-form-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .patient-full-width {
+        grid-column: auto;
+    }
+
+    .patient-section-title {
+        font-size: 19px;
+    }
+
+    .patient-form-group input,
+    .patient-form-group select,
+    .patient-form-group textarea {
+        min-height: 58px;
+        font-size: 14px;
+    }
+
+    .patient-form-content .auth-submit-button {
+        min-height: 62px;
+        font-size: 15px;
+    }
+}
