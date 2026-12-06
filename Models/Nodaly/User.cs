@@ -17,7 +17,7 @@ namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
         [Required, EmailAddress, StringLength(150)]
         public string Email { get; set; } = string.Empty;
 
-        [Required]
+        [Required, StringLength(255)]
         public string PasswordHash { get; set; } = string.Empty;
 
         [Required]
