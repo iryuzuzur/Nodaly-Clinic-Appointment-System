@@ -1,28 +1,192 @@
-﻿@{
-    ViewData["Title"] = "Sign Up";
+﻿
+@{
+    Layout = "~/Views/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Create an Account";
 }
 
-<h1>Nodaly</h1>
-<h2>Create an Account</h2>
+<div class="auth-container">
 
-@if (ViewBag.Error != null)
-{
-    <p>@ViewBag.Error</p>
-}
+    <!-- LEFT BRANDING PANEL -->
+    <section class="auth-brand-panel">
 
-<form asp-controller="Nodaly" asp-action="SignUp" method="post">
-    <div>
-        <label for="role">Register as</label><br />
-        <select id="role" name="role" required>
-            <option value="">-- Select Role --</option>
-            <option value="Patient">Patient</option>
-            <option value="Doctor">Doctor</option>
-            <option value="Clinic">Clinic (requires admin approval)</option>
-            <option value="Admin">Admin (requires access code)</option>
-        </select>
-    </div>
+        <div class="auth-brand">
+            <div class="auth-logo">
+                <img src="~/images/logo.png"
+                     alt="Nodaly Logo"
+                     class="auth-logo-image" />
 
-    <button type="submit">Proceed</button>
-</form>
+                <h1 class="auth-logo-name">Nodaly</h1>
+            </div>
 
-<p>Already have an account? <a asp-controller="Nodaly" asp-action="SignIn">Sign In</a></p>
+            <p class="auth-brand-caption">
+                CLINIC APPOINTMENT & PATIENT MANAGEMENT
+            </p>
+        </div>
+
+        <div class="auth-brand-content">
+            <p class="auth-eyebrow">
+                02 / JOIN THE NODALY COMMUNITY
+            </p>
+
+            <h2 class="auth-brand-title">
+                Better care starts with connection.
+            </h2>
+
+            <p class="auth-brand-description">
+                Join Nodaly and experience a more organized,
+                accessible, and connected healthcare experience.
+            </p>
+        </div>
+
+        <!-- DECORATIVE ZIGZAG -->
+        <svg class="auth-decoration"
+             viewBox="0 0 700 300"
+             preserveAspectRatio="none"
+             aria-hidden="true">
+
+            <path d="M-20 180
+                     L100 180
+                     L145 115
+                     L205 245
+                     L265 115
+                     L325 180
+                     L390 180
+                     L450 115
+                     L510 245
+                     L570 115
+                     L630 180
+                     L720 180"
+                  fill="none"
+                  stroke="#007AAD"
+                  stroke-width="3" />
+        </svg>
+
+        <div class="auth-brand-footer">
+            A more connected approach to healthcare.
+        </div>
+
+    </section>
+
+
+    <!-- RIGHT REGISTRATION PANEL -->
+    <section class="auth-form-panel">
+
+        <div class="auth-form-content">
+
+            <p class="auth-section-label">
+                CREATE ACCOUNT
+            </p>
+
+            <h2 class="auth-heading">
+                Get started
+            </h2>
+
+            <p class="auth-subheading">
+                Choose your account type to get started with Nodaly.
+            </p>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="auth-alert" role="alert">
+                    @ViewBag.Error
+                </div>
+            }
+
+            <form asp-controller="Nodaly"
+                  asp-action="SignUp"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div class="auth-field">
+
+                    <label class="auth-label">
+                        I want to register as
+                    </label>
+
+                    <div class="role-selection">
+
+                        <label class="role-card">
+                            <input type="radio"
+                                   name="role"
+                                   value="Patient"
+                                   required />
+
+                            <span class="role-card-content">
+                                <span class="role-icon">01</span>
+                                <span class="role-title">Patient</span>
+                                <span class="role-description">
+                                    Book appointments and manage your healthcare.
+                                </span>
+                            </span>
+                        </label>
+
+                        <label class="role-card">
+                            <input type="radio"
+                                   name="role"
+                                   value="Doctor"
+                                   required />
+
+                            <span class="role-card-content">
+                                <span class="role-icon">02</span>
+                                <span class="role-title">Doctor</span>
+                                <span class="role-description">
+                                    Manage consultations and patient appointments.
+                                </span>
+                            </span>
+                        </label>
+
+                        <label class="role-card">
+                            <input type="radio"
+                                   name="role"
+                                   value="Clinic"
+                                   required />
+
+                            <span class="role-card-content">
+                                <span class="role-icon">03</span>
+                                <span class="role-title">Clinic</span>
+                                <span class="role-description">
+                                    Register your clinic for administrator approval.
+                                </span>
+                            </span>
+                        </label>
+
+                        <label class="role-card">
+                            <input type="radio"
+                                   name="role"
+                                   value="Admin"
+                                   required />
+
+                            <span class="role-card-content">
+                                <span class="role-icon">04</span>
+                                <span class="role-title">Administrator</span>
+                                <span class="role-description">
+                                    Create an administrator account using an access code.
+                                </span>
+                            </span>
+                        </label>
+
+                    </div>
+
+                </div>
+
+                <button type="submit" class="auth-button">
+                    Continue
+                </button>
+
+            </form>
+
+            <div class="auth-register">
+                Already have an account?
+                <a asp-controller="Nodaly"
+                   asp-action="SignIn"
+                   class="auth-link">
+                    Sign in →
+                </a>
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
