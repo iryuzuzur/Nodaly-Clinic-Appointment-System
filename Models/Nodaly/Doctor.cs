@@ -23,5 +23,7 @@ namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
 
         public int ClinicId { get; set; }
         public Clinic Clinic { get; set; } = null!;
+        public ICollection<DoctorSchedule> Schedules { get; set; } = new List<DoctorSchedule>();
+        public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
     }
 }
