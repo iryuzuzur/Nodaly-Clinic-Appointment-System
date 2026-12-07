@@ -1,0 +1,66 @@
+@using AppUser = Nodaly_Clinic_Appointment_System.Models.Nodaly.User
+@{
+    ViewData["Title"] = "User Accounts";
+    var rows = (List<AppUser>)ViewBag.Rows;
+    var role = (string?)ViewBag.Role ?? "";
+    var q = (string?)ViewBag.Q ?? "";
+}
+
+<div class="page-head">
+    <div>
+        <h1>User accounts</h1>
+        <p>Activate or deactivate accounts. Deactivated users cannot sign in, and their records are kept.</p>
+    </div>
+</div>
+
+<form method="get" class="toolbar">
+    <select name="role" class="select">
+        <option value="">All roles</option>
+        @foreach (var r in new[] { "Admin", "Clinic", "Doctor", "Patient" })
+        {
+            <option value="@r" selected="@(role == r)">@r</option>
+        }
+    </select>
+    <input type="text" name="q" value="@q" class="input" placeholder="Search by email" />
+    <button class="btn btn-sm">Filter</button>
+    <a class="btn btn-sm btn-outline" asp-action="Users">Reset</a>
+</form>
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No accounts found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in rows)
+                    {
+                        <tr>
+                            <td>@AuthHelper.GetDisplayName(u)</td>
+                            <td>@u.Email</td>
+                            <td>@u.Role</td>
+                            <td>@UiHelper.Stamp(u.CreatedAt)</td>
+                            <td>
+                                <span class="@(u.IsActive ? "badge badge-ok" : "badge badge-off")">@(u.IsActive ? "Active" : "Inactive")</span>
+                                @if (u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTime.UtcNow)
+                                {
+                                    <span class="badge badge-warn">Locked</span>
+                                }
+                            </td>
+                            <td>
+                                <form asp-action="ToggleActive" asp-route-id="@u.Id" method="post"
+                                      onsubmit="return confirm('@(u.IsActive ? "Deactivate" : "Activate") this account?');">
+                                    <button class="btn btn-sm @(u.IsActive ? "btn-danger" : "")">@(u.IsActive ? "Deactivate" : "Activate")</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

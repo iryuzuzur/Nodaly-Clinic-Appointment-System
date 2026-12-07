@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "My Schedule";
+    var doctor = (Doctor)ViewBag.Doctor;
+    var schedules = (List<DoctorSchedule>)ViewBag.Schedules;
+    var booked = (List<Appointment>)ViewBag.Booked;
+}
+
+<div class="page-head">
+    <div>
+        <h1>My schedule</h1>
+        <p>Your weekly availability is set by @doctor.Clinic.ClinicName. Ask the clinic to change it.</p>
+    </div>
+</div>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head"><h2>Weekly availability</h2></div>
+        @if (schedules.Count == 0)
+        {
+            <div class="empty">No availability has been set yet.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Day</th><th>From</th><th>To</th></tr></thead>
+                <tbody>
+                @foreach (var s in schedules.OrderBy(x => x.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)x.DayOfWeek).ThenBy(x => x.StartTime))
+                {
+                    <tr><td>@s.DayOfWeek</td><td>@UiHelper.Time(s.StartTime)</td><td>@UiHelper.Time(s.EndTime)</td></tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Booked from today</h2></div>
+        @if (booked.Count == 0)
+        {
+            <div class="empty">Nothing booked yet.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>When</th><th>Patient</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var a in booked)
+                {
+                    <tr>
+                        <td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td>
+                        <td>@a.Patient.FullName</td>
+                        <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
+                    </tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+</div>

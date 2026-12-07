@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "Appointment Requests";
+    var rows = (List<Appointment>)ViewBag.Rows;
+    var q = (string?)ViewBag.Q ?? "";
+    var status = (string?)ViewBag.Status ?? "";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Appointment requests</h1>
+        <p>Approve, reschedule or cancel appointments for your doctors.</p>
+    </div>
+    <a class="btn" asp-action="Book">Book walk-in</a>
+</div>
+
+<div class="toolbar">
+    <partial name="_StatusTabs" />
+    <form method="get" class="toolbar" style="margin:0 0 0 auto">
+        <input type="hidden" name="status" value="@status" />
+        <input type="text" name="q" value="@q" class="input" placeholder="Search patient or doctor" />
+        <button class="btn btn-sm">Search</button>
+    </form>
+</div>
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No appointments found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>#</th><th>Date &amp; time</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var a in rows)
+                    {
+                        <tr>
+                            <td>@a.Id</td>
+                            <td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td>
+                            <td>@a.Patient.FullName<div class="muted small">ID #@a.PatientId</div></td>
+                            <td>@a.Doctor.FullName</td>
+                            <td>@a.Reason</td>
+                            <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
+                            <td>
+                                <div class="actions">
+                                    @if (a.Status == AppointmentStatus.Pending)
+                                    {
+                                        <form asp-action="Approve" asp-route-id="@a.Id" method="post"><button class="btn btn-sm">Approve</button></form>
+                                    }
+                                    @if (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
+                                    {
+                                        <a class="btn btn-sm btn-outline" asp-action="Reschedule" asp-route-id="@a.Id">Reschedule</a>
+                                        <form asp-action="Cancel" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Cancel this appointment?');">
+                                            <button class="btn btn-sm btn-danger">Cancel</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,42 @@
+@{
+    ViewData["Title"] = "Appointments";
+    var rows = (List<Appointment>)ViewBag.Rows;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Appointments</h1>
+        <p>View-only list of every appointment. Consultation details are private to doctors and patients.</p>
+    </div>
+</div>
+
+<partial name="_StatusTabs" />
+
+<section class="panel" style="margin-top:12px">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No appointments found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>#</th><th>Date &amp; time</th><th>Patient</th><th>Doctor</th><th>Clinic</th><th>Reason</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var a in rows)
+                    {
+                        <tr>
+                            <td>@a.Id</td>
+                            <td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td>
+                            <td>@a.Patient.FullName</td>
+                            <td>@a.Doctor.FullName</td>
+                            <td>@a.Doctor.Clinic.ClinicName</td>
+                            <td>@a.Reason</td>
+                            <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

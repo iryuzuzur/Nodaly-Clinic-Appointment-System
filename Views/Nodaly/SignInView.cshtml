@@ -1,7 +1,6 @@
-﻿
 @{
     Layout = "~/Views/Shared/_AuthLayout.cshtml";
-    ViewData["Title"] = "Create an Account";
+    ViewData["Title"] = "Sign In";
 }
 
 <div class="auth-container">
@@ -25,18 +24,32 @@
 
         <div class="auth-brand-content">
             <p class="auth-eyebrow">
-                02 / JOIN THE NODALY COMMUNITY
+                01 / WELCOME BACK
             </p>
 
             <h2 class="auth-brand-title">
-                Better care starts with connection.
+                Care that runs on time.
             </h2>
 
             <p class="auth-brand-description">
-                Join Nodaly and experience a more organized,
-                accessible, and connected healthcare experience.
+                Sign in to manage appointments, schedules, and
+                patient records in one organized place.
             </p>
         </div>
+
+        <svg class="auth-decoration"
+             viewBox="0 0 900 300"
+             preserveAspectRatio="none"
+             aria-hidden="true">
+            <path d="M0 180 L120 180 L190 80 L270 250 L350 120 L430 180 L900 180"
+                  fill="none"
+                  stroke="#007AAD"
+                  stroke-width="3" />
+            <path d="M0 220 L180 220 L250 150 L330 270 L420 190 L520 220 L900 220"
+                  fill="none"
+                  stroke="#D9E2E9"
+                  stroke-width="2" />
+        </svg>
 
         <div class="auth-brand-footer">
             A more connected approach to healthcare.
@@ -45,22 +58,29 @@
     </section>
 
 
-    <!-- RIGHT REGISTRATION PANEL -->
+    <!-- RIGHT SIGN IN PANEL -->
     <section class="auth-form-panel">
 
         <div class="auth-form-content">
 
             <p class="auth-section-label">
-                CREATE ACCOUNT
+                SIGN IN
             </p>
 
             <h2 class="auth-heading">
-                Get started
+                Welcome back
             </h2>
 
             <p class="auth-subheading">
-                Select the account type that best describes you.
+                Enter your email and password to continue.
             </p>
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="auth-success" role="status">
+                    @TempData["Success"]
+                </div>
+            }
 
             @if (ViewBag.Error != null)
             {
@@ -70,63 +90,51 @@
             }
 
             <form asp-controller="Nodaly"
-                  asp-action="SignUp"
+                  asp-action="SignIn"
                   method="post">
 
-                @Html.AntiForgeryToken()
-
                 <div class="auth-field">
-
-                    <label for="role" class="auth-label">
-                        Register as
-                    </label>
-
-                    <select id="role"
-                            name="role"
-                            class="auth-input"
-                            required>
-
-                        <option value="" selected disabled>
-                            Select your account type
-                        </option>
-
-                        <option value="Patient">
-                            Patient
-                        </option>
-
-                        <option value="Doctor">
-                            Doctor
-                        </option>
-
-                        <option value="Clinic">
-                            Clinic
-                        </option>
-
-                        <option value="Admin">
-                            Administrator
-                        </option>
-
-                    </select>
-
+                    <label for="email" class="auth-label">Email address</label>
+                    <input type="email"
+                           id="email"
+                           name="email"
+                           class="auth-input"
+                           value="@ViewBag.Email"
+                           placeholder="Enter your email"
+                           autocomplete="email"
+                           required />
                 </div>
 
-                <p class="auth-role-note">
-                    Clinic registrations require administrator approval.
-                    Administrator registration requires an access code.
-                </p>
+                <div class="auth-field">
+                    <label for="password" class="auth-label">Password</label>
+                    <input type="password"
+                           id="password"
+                           name="password"
+                           class="auth-input"
+                           placeholder="Enter your password"
+                           autocomplete="current-password"
+                           required />
+                </div>
+
+                <div class="auth-options">
+                    <label>
+                        <input type="checkbox" name="rememberMe" value="true" />
+                        Remember me
+                    </label>
+                </div>
 
                 <button type="submit" class="auth-button">
-                    Continue
+                    Sign in
                 </button>
 
             </form>
 
             <div class="auth-register">
-                Already have an account?
+                Don't have an account?
                 <a asp-controller="Nodaly"
-                   asp-action="SignIn"
+                   asp-action="SignUp"
                    class="auth-link">
-                    Sign in →
+                    Create one →
                 </a>
             </div>
 

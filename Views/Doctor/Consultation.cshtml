@@ -1,0 +1,76 @@
+@{
+    ViewData["Title"] = "Consultation Record";
+    ViewData["Nav"] = "Appointments";
+    var a = (Appointment)ViewBag.Appt;
+    var rec = a.Consultation;
+    DateOnly? postedDate = ViewBag.Date;
+    var dateValue = postedDate ?? (rec != null ? rec.ConsultationDate : DateOnly.FromDateTime(DateTime.Now));
+    var diagnosis = (string?)ViewBag.Diagnosis ?? rec?.Diagnosis ?? "";
+    var notes = (string?)ViewBag.Notes ?? rec?.TreatmentNotes ?? "";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Consultation record</h1>
+        <p>Appointment #@a.Id · @UiHelper.Date(a.AppointmentDate), @UiHelper.Time(a.AppointmentTime)</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Appointments">Back to appointments</a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="msg msg-err" role="alert">@ViewBag.Error</div>
+}
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head"><h2>Patient</h2><span class="@UiHelper.Badge(a.Status)">@a.Status</span></div>
+        <div class="panel-body">
+            <dl class="kv">
+                <dt>Name</dt><dd><strong>@a.Patient.FullName</strong></dd>
+                <dt>Patient ID</dt><dd>#@a.Patient.Id</dd>
+                <dt>Age / sex</dt><dd>@UiHelper.Age(a.Patient.Birthdate) · @a.Patient.Sex</dd>
+                <dt>Contact</dt><dd>@a.Patient.ContactNumber</dd>
+                <dt>Reason for visit</dt><dd>@a.Reason</dd>
+            </dl>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>@(rec == null ? "New record" : "Edit record")</h2></div>
+        <div class="panel-body">
+            <form asp-action="Consultation" asp-route-id="@a.Id" method="post">
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="consultationDate">Consultation date</label>
+                        <input id="consultationDate" type="date" name="consultationDate" class="input"
+                               max="@DateTime.Today.ToString("yyyy-MM-dd")" value="@dateValue.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="field full">
+                        <label for="diagnosis">Diagnosis</label>
+                        <textarea id="diagnosis" name="diagnosis" class="textarea" required>@diagnosis</textarea>
+                    </div>
+                    <div class="field full">
+                        <label for="treatmentNotes">Treatment notes</label>
+                        <textarea id="treatmentNotes" name="treatmentNotes" class="textarea" required>@notes</textarea>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button class="btn" type="submit">Save record</button>
+                </div>
+            </form>
+
+            @if (a.Status == AppointmentStatus.Approved)
+            {
+                <form asp-action="Complete" asp-route-id="@a.Id" method="post" style="margin-top:10px"
+                      onsubmit="return confirm('Mark this appointment as completed?');">
+                    <button class="btn btn-outline" type="submit" disabled="@(rec == null)">Mark as completed</button>
+                    @if (rec == null)
+                    {
+                        <span class="muted small" style="margin-left:8px">Save the record first.</span>
+                    }
+                </form>
+            }
+        </div>
+    </section>
+</div>

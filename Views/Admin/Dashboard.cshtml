@@ -1,0 +1,91 @@
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    var counts = (Dictionary<AppointmentStatus, int>)ViewBag.StatusCounts;
+    var pending = (List<Clinic>)ViewBag.PendingList;
+    var recent = (List<ActivityLog>)ViewBag.Recent;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Admin dashboard</h1>
+        <p>System-wide overview of accounts, clinics and appointments.</p>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat"><div class="label">Patients</div><div class="value">@ViewBag.Patients</div></div>
+    <div class="stat"><div class="label">Doctors</div><div class="value">@ViewBag.Doctors</div></div>
+    <div class="stat"><div class="label">Approved clinics</div><div class="value">@ViewBag.Clinics</div></div>
+    <div class="stat"><div class="label">Admins</div><div class="value">@ViewBag.Admins</div></div>
+    <div class="stat accent">
+        <div class="label">Clinic applications</div>
+        <div class="value">@ViewBag.PendingClinics</div>
+        <div class="hint"><a asp-action="Clinics" asp-route-status="Pending">awaiting review</a></div>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat"><div class="label">All appointments</div><div class="value">@counts.Values.Sum()</div></div>
+    <div class="stat"><div class="label">Pending</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Pending)</div></div>
+    <div class="stat"><div class="label">Approved</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Approved)</div></div>
+    <div class="stat"><div class="label">Completed</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Completed)</div></div>
+    <div class="stat"><div class="label">Cancelled</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Cancelled)</div></div>
+</div>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Clinic applications to review</h2>
+            <a class="btn btn-sm btn-outline" asp-action="Clinics">View all</a>
+        </div>
+        @if (pending.Count == 0)
+        {
+            <div class="empty">No pending applications.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Clinic</th><th>Permit no.</th><th>Applied</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in pending)
+                        {
+                            <tr>
+                                <td>@c.ClinicName</td>
+                                <td>@c.BusinessPermitNumber</td>
+                                <td>@UiHelper.Stamp(c.DateApplied)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Recent activity</h2>
+            <a class="btn btn-sm btn-outline" asp-action="ActivityLog">Open log</a>
+        </div>
+        @if (recent.Count == 0)
+        {
+            <div class="empty">No activity recorded yet.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <tbody>
+                        @foreach (var l in recent)
+                        {
+                            <tr>
+                                <td>@l.Action<div class="muted small">@(l.User?.Email ?? "unknown user")</div></td>
+                                <td class="muted small">@UiHelper.Stamp(l.ActionTime)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

@@ -1,0 +1,68 @@
+@using System.Security.Claims
+@{
+    var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+    var act = (string)ViewContext.RouteData.Values["action"]!;
+    var active = (string?)ViewData["Nav"] ?? act;
+
+    (string Action, string Label)[] nav = role switch
+    {
+        "Admin" => new[] { ("Dashboard", "Dashboard"), ("Clinics", "Clinic Applications"), ("Users", "User Accounts"),
+                           ("Doctors", "Doctors"), ("Patients", "Patients"), ("Appointments", "Appointments"),
+                           ("ActivityLog", "Activity Log") },
+        "Clinic" => new[] { ("Dashboard", "Dashboard"), ("Requests", "Appointment Requests"), ("Book", "Book Walk-in"),
+                            ("Patients", "Patients"), ("Doctors", "Doctors & Schedules") },
+        "Doctor" => new[] { ("Dashboard", "Dashboard"), ("Appointments", "My Appointments"), ("Schedule", "My Schedule") },
+        "Patient" => new[] { ("Dashboard", "Dashboard"), ("RequestAppointment", "Request Appointment"),
+                             ("Appointments", "My Appointments"), ("Records", "My Records"), ("Profile", "My Profile") },
+        _ => Array.Empty<(string, string)>()
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Nodaly</title>
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+</head>
+<body class="dash-body">
+    <div class="shell">
+        <aside class="sidebar">
+            <div class="side-brand">
+                <img src="~/images/logo.png" alt="Nodaly" />
+                <span>Nodaly</span>
+            </div>
+            <div class="side-role">@role</div>
+
+            <nav class="side-nav">
+                @foreach (var item in nav)
+                {
+                    <a class="@(active == item.Action ? "active" : "")"
+                       asp-controller="@role" asp-action="@item.Action">@item.Label</a>
+                }
+            </nav>
+
+            <div class="side-user">
+                <strong>@User.Identity?.Name</strong>
+                <small>@User.FindFirstValue(ClaimTypes.Email)</small>
+                <form asp-controller="Nodaly" asp-action="Logout" method="post">
+                    <button type="submit">Log out</button>
+                </form>
+            </div>
+        </aside>
+
+        <main class="main">
+            @if (TempData["Success"] != null)
+            {
+                <div class="msg msg-ok" role="status">@TempData["Success"]</div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="msg msg-err" role="alert">@TempData["Error"]</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

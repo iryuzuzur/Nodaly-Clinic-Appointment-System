@@ -1,0 +1,49 @@
+@{
+    ViewData["Title"] = "My Profile";
+    var p = (Patient)ViewBag.P;
+}
+
+<div class="page-head">
+    <div>
+        <h1>My profile</h1>
+        <p>Patient ID #@p.Id · @p.User.Email</p>
+    </div>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="msg msg-err" role="alert">@ViewBag.Error</div>
+}
+
+<section class="panel">
+    <div class="panel-body">
+        <form asp-action="Profile" method="post">
+            <div class="form-grid">
+                <div class="field full">
+                    <label for="fullName">Full name</label>
+                    <input id="fullName" name="fullName" class="input" value="@p.FullName" required maxlength="100" />
+                </div>
+                <div class="field">
+                    <label for="contactNumber">Contact number</label>
+                    <input id="contactNumber" type="tel" name="contactNumber" class="input" value="@p.ContactNumber" required maxlength="20" />
+                </div>
+                <div class="field">
+                    <label for="birthdate">Birthdate</label>
+                    <input id="birthdate" type="date" name="birthdate" class="input" value="@p.Birthdate.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="field">
+                    <label for="sex">Sex</label>
+                    <select id="sex" name="sex" class="select" required>
+                        <option value="Male" selected="@(p.Sex == "Male")">Male</option>
+                        <option value="Female" selected="@(p.Sex == "Female")">Female</option>
+                    </select>
+                </div>
+                <div class="field full">
+                    <label for="address">Complete address</label>
+                    <textarea id="address" name="address" class="textarea" required maxlength="250">@p.Address</textarea>
+                </div>
+            </div>
+            <div class="form-actions"><button class="btn" type="submit">Save changes</button></div>
+        </form>
+    </div>
+</section>

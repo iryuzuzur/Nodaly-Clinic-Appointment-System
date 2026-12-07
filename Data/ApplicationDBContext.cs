@@ -18,6 +18,7 @@ namespace Nodaly_Clinic_Appointment_System.Data
         public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
         public DbSet<Appointment> Appointments { get; set; }
         public DbSet<ConsultationRecord> ConsultationRecords { get; set; }
+        public DbSet<ActivityLog> ActivityLogs { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -54,6 +55,7 @@ namespace Nodaly_Clinic_Appointment_System.Data
             {
                 e.HasIndex(d => d.UserId).IsUnique();
                 e.HasIndex(d => d.LicenseNumber).IsUnique();
+                e.Property(d => d.ApprovalStatus).HasConversion<string>().HasMaxLength(20);
                 e.HasOne(d => d.User)
                  .WithOne(u => u.Doctor)
                  .HasForeignKey<Doctor>(d => d.UserId)
@@ -110,6 +112,15 @@ namespace Nodaly_Clinic_Appointment_System.Data
                  .WithOne(a => a.Consultation)
                  .HasForeignKey<ConsultationRecord>(c => c.AppointmentId)
                  .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<ActivityLog>(e =>
+            {
+                e.HasIndex(l => l.ActionTime);
+                e.HasOne(l => l.User)
+                 .WithMany()
+                 .HasForeignKey(l => l.UserId)
+                 .OnDelete(DeleteBehavior.SetNull);
             });
         }
     }

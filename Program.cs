@@ -1,6 +1,9 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Nodaly_Clinic_Appointment_System.Data;
+using Nodaly_Clinic_Appointment_System.Models.Nodaly;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +23,22 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Nodaly/SignInView";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+
+        // A deactivated account (or a clinic/doctor that lost approval) must stop working immediately,
+        // not when its cookie expires
+        options.Events.OnValidatePrincipal = async ctx =>
+        {
+            var db = ctx.HttpContext.RequestServices.GetRequiredService<ApplicationDBContext>();
+            var ok = int.TryParse(ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+                     && await db.Users.AnyAsync(u => u.Id == id && u.IsActive
+                         && (u.Clinic == null || u.Clinic.ApplicationStatus == ClinicApplicationStatus.Approved)
+                         && (u.Doctor == null || u.Doctor.ApprovalStatus == DoctorApprovalStatus.Approved));
+            if (!ok)
+            {
+                ctx.RejectPrincipal();
+                await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
     });
 
 var app = builder.Build();

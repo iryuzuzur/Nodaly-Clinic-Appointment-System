@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "Doctor Dashboard";
+    var doctor = (Doctor)ViewBag.Doctor;
+    var counts = (Dictionary<AppointmentStatus, int>)ViewBag.StatusCounts;
+    var today = (List<Appointment>)ViewBag.TodayList;
+    var upcoming = (List<Appointment>)ViewBag.Upcoming;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Good day, @doctor.FullName</h1>
+        <p>@doctor.Specialization · @doctor.Clinic.ClinicName</p>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="stat accent"><div class="label">Today</div><div class="value">@ViewBag.TodayCount</div><div class="hint">approved appointments</div></div>
+    <div class="stat">
+        <div class="label">Records to write</div>
+        <div class="value">@ViewBag.NeedsRecord</div>
+        <div class="hint">approved, no record yet</div>
+    </div>
+    <div class="stat"><div class="label">Pending</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Pending)</div><div class="hint">awaiting clinic</div></div>
+    <div class="stat"><div class="label">Completed</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Completed)</div></div>
+    <div class="stat"><div class="label">Patients seen</div><div class="value">@ViewBag.PatientsSeen</div></div>
+</div>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head"><h2>Today's appointments</h2><a class="btn btn-sm btn-outline" asp-action="Appointments">All appointments</a></div>
+        @if (today.Count == 0)
+        {
+            <div class="empty">No approved appointments today.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Time</th><th>Patient</th><th>Reason</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var a in today)
+                {
+                    <tr>
+                        <td>@UiHelper.Time(a.AppointmentTime)</td>
+                        <td>@a.Patient.FullName</td>
+                        <td>@a.Reason</td>
+                        <td><a class="btn btn-sm" asp-action="Consultation" asp-route-id="@a.Id">Open</a></td>
+                    </tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Upcoming</h2><a class="btn btn-sm btn-outline" asp-action="Schedule">My schedule</a></div>
+        @if (upcoming.Count == 0)
+        {
+            <div class="empty">No upcoming approved appointments.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>When</th><th>Patient</th></tr></thead>
+                <tbody>
+                @foreach (var a in upcoming)
+                {
+                    <tr><td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td><td>@a.Patient.FullName</td></tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+</div>

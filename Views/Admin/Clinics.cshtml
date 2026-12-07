@@ -1,0 +1,69 @@
+@{
+    ViewData["Title"] = "Clinic Applications";
+    var rows = (List<Clinic>)ViewBag.Rows;
+    ViewData["Tabs"] = new[] { "Pending", "Approved", "Rejected" };
+}
+
+<div class="page-head">
+    <div>
+        <h1>Clinic applications</h1>
+        <p>Approve or reject clinics. Only approved clinics can sign in and accept doctors.</p>
+    </div>
+</div>
+
+<partial name="_StatusTabs" />
+
+<section class="panel" style="margin-top:12px">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No clinics found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Clinic</th><th>Contact</th><th>Permit no.</th><th>Doctors</th><th>Applied</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in rows)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@c.ClinicName</strong>
+                                <div class="muted small">@c.Address</div>
+                            </td>
+                            <td>
+                                @c.ContactPerson
+                                <div class="muted small">@c.ContactNumber · @c.User.Email</div>
+                            </td>
+                            <td>@c.BusinessPermitNumber</td>
+                            <td>@c.Doctors.Count</td>
+                            <td>@UiHelper.Stamp(c.DateApplied)</td>
+                            <td><span class="@UiHelper.Badge(c.ApplicationStatus)">@c.ApplicationStatus</span></td>
+                            <td>
+                                <div class="actions">
+                                    @if (c.ApplicationStatus != ClinicApplicationStatus.Approved)
+                                    {
+                                        <form asp-action="ReviewClinic" asp-route-id="@c.Id" method="post">
+                                            <input type="hidden" name="decision" value="Approve" />
+                                            <button class="btn btn-sm">Approve</button>
+                                        </form>
+                                    }
+                                    @if (c.ApplicationStatus != ClinicApplicationStatus.Rejected)
+                                    {
+                                        <form asp-action="ReviewClinic" asp-route-id="@c.Id" method="post"
+                                              onsubmit="return confirm('Reject this clinic?');">
+                                            <input type="hidden" name="decision" value="Reject" />
+                                            <button class="btn btn-sm btn-danger">Reject</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

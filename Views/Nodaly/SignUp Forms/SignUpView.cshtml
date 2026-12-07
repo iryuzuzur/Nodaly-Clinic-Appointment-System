@@ -1,213 +1,132 @@
 ﻿
 @{
     Layout = "~/Views/Shared/_AuthLayout.cshtml";
-    ViewData["Title"] = "Patient Registration";
+    ViewData["Title"] = "Create an Account";
 }
 
 <div class="auth-container">
 
-    <!-- LEFT BRAND PANEL -->
+    <!-- LEFT BRANDING PANEL -->
     <section class="auth-brand-panel">
 
-        <div class="auth-logo">
-            <img src="~/images/logo.png"
-                 alt="Nodaly Logo"
-                 class="auth-logo-image" />
+        <div class="auth-brand">
+            <div class="auth-logo">
+                <img src="~/images/logo.png"
+                     alt="Nodaly Logo"
+                     class="auth-logo-image" />
 
-            <h1 class="auth-logo-name">Nodaly</h1>
-        </div>
+                <h1 class="auth-logo-name">Nodaly</h1>
+            </div>
 
-        <div class="auth-brand-caption">
-            CLINIC APPOINTMENT & PATIENT MANAGEMENT
+            <p class="auth-brand-caption">
+                CLINIC APPOINTMENT & PATIENT MANAGEMENT
+            </p>
         </div>
 
         <div class="auth-brand-content">
-            <p class="auth-brand-eyebrow">
-                02 / PATIENT REGISTRATION
+            <p class="auth-eyebrow">
+                02 / JOIN THE NODALY COMMUNITY
             </p>
 
             <h2 class="auth-brand-title">
-                Your health journey starts here.
+                Better care starts with connection.
             </h2>
 
             <p class="auth-brand-description">
-                Create your patient account to request appointments,
-                connect with clinics, and keep your healthcare journey organized.
+                Join Nodaly and experience a more organized,
+                accessible, and connected healthcare experience.
             </p>
         </div>
 
-        <svg class="auth-decoration"
-             viewBox="0 0 900 300"
-             preserveAspectRatio="none"
-             aria-hidden="true">
-            <path d="M0 180 L120 180 L190 80 L270 250 L350 120 L430 180 L900 180"
-                  fill="none"
-                  stroke="#007AAD"
-                  stroke-width="3" />
-            <path d="M0 220 L180 220 L250 150 L330 270 L420 190 L520 220 L900 220"
-                  fill="none"
-                  stroke="#D9E2E9"
-                  stroke-width="2" />
-        </svg>
-
         <div class="auth-brand-footer">
-            © 2026 Nodaly. All rights reserved.
+            A more connected approach to healthcare.
         </div>
 
     </section>
 
 
-    <!-- RIGHT FORM PANEL -->
+    <!-- RIGHT REGISTRATION PANEL -->
     <section class="auth-form-panel">
 
-        <div class="auth-form-content patient-form-content">
+        <div class="auth-form-content">
 
             <p class="auth-section-label">
-                PATIENT REGISTRATION
+                CREATE ACCOUNT
             </p>
 
-            <h2 class="auth-welcome-title">
-                Create your account
+            <h2 class="auth-heading">
+                Get started
             </h2>
 
-            <p class="auth-subtitle">
-                Enter your information to get started with Nodaly.
+            <p class="auth-subheading">
+                Select the account type that best describes you.
             </p>
-
 
             @if (ViewBag.Error != null)
             {
-                <div class="alert alert-danger" role="alert">
+                <div class="auth-alert" role="alert">
                     @ViewBag.Error
                 </div>
             }
 
-
             <form asp-controller="Nodaly"
-                  asp-action="SignUpPatient"
+                  asp-action="SignUp"
                   method="post">
 
                 @Html.AntiForgeryToken()
 
-                <!-- ACCOUNT DETAILS -->
-                <div class="patient-form-section">
+                <div class="auth-field">
 
-                    <h3 class="patient-section-title">
-                        Account Details
-                    </h3>
+                    <label for="role" class="auth-label">
+                        Register as
+                    </label>
 
-                    <div class="patient-form-grid">
+                    <select id="role"
+                            name="role"
+                            class="auth-input"
+                            required>
 
-                        <div class="patient-form-group patient-full-width">
-                            <label for="fullName">Full Name</label>
-                            <input type="text"
-                                   id="fullName"
-                                   name="fullName"
-                                   placeholder="Enter your full name"
-                                   autocomplete="name"
-                                   required />
-                        </div>
+                        <option value="" selected disabled>
+                            Select your account type
+                        </option>
 
-                        <div class="patient-form-group">
-                            <label for="email">Email Address</label>
-                            <input type="email"
-                                   id="email"
-                                   name="email"
-                                   placeholder="Enter your email"
-                                   autocomplete="email"
-                                   required />
-                        </div>
+                        <option value="Patient">
+                            Patient
+                        </option>
 
-                        <div class="patient-form-group">
-                            <label for="contactNumber">Contact Number</label>
-                            <input type="tel"
-                                   id="contactNumber"
-                                   name="contactNumber"
-                                   placeholder="Enter your contact number"
-                                   autocomplete="tel"
-                                   required />
-                        </div>
+                        <option value="Doctor">
+                            Doctor
+                        </option>
 
-                        <div class="patient-form-group">
-                            <label for="password">Password</label>
-                            <input type="password"
-                                   id="password"
-                                   name="password"
-                                   placeholder="Create a password"
-                                   autocomplete="new-password"
-                                   required />
-                        </div>
+                        <option value="Clinic">
+                            Clinic
+                        </option>
 
-                        <div class="patient-form-group">
-                            <label for="confirmPassword">Confirm Password</label>
-                            <input type="password"
-                                   id="confirmPassword"
-                                   name="confirmPassword"
-                                   placeholder="Confirm your password"
-                                   autocomplete="new-password"
-                                   required />
-                        </div>
+                        <option value="Admin">
+                            Administrator
+                        </option>
 
-                    </div>
+                    </select>
+
                 </div>
 
+                <p class="auth-role-note">
+                    Clinic registrations require administrator approval.
+                    Administrator registration requires an access code.
+                </p>
 
-                <!-- PATIENT DETAILS -->
-                <div class="patient-form-section">
-
-                    <h3 class="patient-section-title">
-                        Patient Details
-                    </h3>
-
-                    <div class="patient-form-grid">
-
-                        <div class="patient-form-group">
-                            <label for="birthdate">Birthdate</label>
-                            <input type="date"
-                                   id="birthdate"
-                                   name="birthdate"
-                                   required />
-                        </div>
-
-                        <div class="patient-form-group">
-                            <label for="sex">Sex</label>
-                            <select id="sex" name="sex" required>
-                                <option value="">Select sex</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                            </select>
-                        </div>
-
-                        <div class="patient-form-group patient-full-width">
-                            <label for="address">Complete Address</label>
-                            <textarea id="address"
-                                      name="address"
-                                      rows="3"
-                                      placeholder="Enter your complete address"
-                                      autocomplete="street-address"
-                                      required></textarea>
-                        </div>
-
-                    </div>
-                </div>
-
-
-                <button type="submit" class="auth-submit-button">
-                    Create Patient Account
+                <button type="submit" class="auth-button">
+                    Continue
                 </button>
 
             </form>
 
-
-            <div class="patient-navigation-links">
-                <a asp-controller="Nodaly" asp-action="SignUp">
-                    Back to account types
-                </a>
-
-                <span>Already have an account?</span>
-
-                <a asp-controller="Nodaly" asp-action="SignInView">
-                    Sign in
+            <div class="auth-register">
+                Already have an account?
+                <a asp-controller="Nodaly"
+                   asp-action="SignIn"
+                   class="auth-link">
+                    Sign in →
                 </a>
             </div>
 

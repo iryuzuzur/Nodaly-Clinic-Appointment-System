@@ -1,0 +1,77 @@
+@{
+    ViewData["Title"] = "Clinic Dashboard";
+    var clinic = (Clinic)ViewBag.Clinic;
+    var counts = (Dictionary<AppointmentStatus, int>)ViewBag.StatusCounts;
+    var review = (List<Appointment>)ViewBag.NeedsReview;
+    var today = (List<Appointment>)ViewBag.TodayList;
+}
+
+<div class="page-head">
+    <div>
+        <h1>@clinic.ClinicName</h1>
+        <p>Appointment requests, doctors and patients at a glance.</p>
+    </div>
+    <a class="btn" asp-action="Book">Book walk-in</a>
+</div>
+
+<div class="stats">
+    <div class="stat accent">
+        <div class="label">Pending requests</div>
+        <div class="value">@UiHelper.Count(counts, AppointmentStatus.Pending)</div>
+        <div class="hint"><a asp-action="Requests" asp-route-status="Pending">review now</a></div>
+    </div>
+    <div class="stat"><div class="label">Today (approved)</div><div class="value">@ViewBag.TodayCount</div></div>
+    <div class="stat"><div class="label">Approved</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Approved)</div></div>
+    <div class="stat"><div class="label">Completed</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Completed)</div></div>
+    <div class="stat"><div class="label">Cancelled</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Cancelled)</div></div>
+</div>
+
+<div class="stats">
+    <div class="stat"><div class="label">Doctors</div><div class="value">@ViewBag.Doctors</div></div>
+    <div class="stat">
+        <div class="label">Doctor registrations</div>
+        <div class="value">@ViewBag.PendingDoctors</div>
+        <div class="hint"><a asp-action="Doctors">awaiting your approval</a></div>
+    </div>
+    <div class="stat"><div class="label">Active patients</div><div class="value">@ViewBag.Patients</div></div>
+</div>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head"><h2>Requests to review</h2><a class="btn btn-sm btn-outline" asp-action="Requests" asp-route-status="Pending">View all</a></div>
+        @if (review.Count == 0)
+        {
+            <div class="empty">No pending requests.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>When</th><th>Patient</th><th>Doctor</th></tr></thead>
+                <tbody>
+                @foreach (var a in review)
+                {
+                    <tr><td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td><td>@a.Patient.FullName</td><td>@a.Doctor.FullName</td></tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Today's appointments</h2></div>
+        @if (today.Count == 0)
+        {
+            <div class="empty">Nothing scheduled for today.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Time</th><th>Patient</th><th>Doctor</th></tr></thead>
+                <tbody>
+                @foreach (var a in today)
+                {
+                    <tr><td>@UiHelper.Time(a.AppointmentTime)</td><td>@a.Patient.FullName</td><td>@a.Doctor.FullName</td></tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+</div>

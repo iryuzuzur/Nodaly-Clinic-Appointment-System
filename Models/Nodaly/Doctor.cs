@@ -2,6 +2,13 @@
 
 namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
 {
+    public enum DoctorApprovalStatus
+    {
+        Pending,
+        Approved,
+        Rejected
+    }
+
     public class Doctor
     {
         public int Id { get; set; }
@@ -17,6 +24,9 @@ namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
 
         [Required, Phone, StringLength(20)]
         public string ContactNumber { get; set; } = string.Empty;
+
+        // The clinic the doctor registered under must accept the doctor (see SQL/dbsetup_proposed_changes.sql)
+        public DoctorApprovalStatus ApprovalStatus { get; set; } = DoctorApprovalStatus.Pending;
 
         public int UserId { get; set; }
         public User User { get; set; } = null!;

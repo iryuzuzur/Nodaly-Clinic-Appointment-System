@@ -1,0 +1,60 @@
+@{
+    ViewData["Title"] = "Patients";
+    var rows = (List<Patient>)ViewBag.Rows;
+    var q = (string?)ViewBag.Q ?? "";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Patients</h1>
+        <p>Patient records are archived, never erased, so medical history is kept.</p>
+    </div>
+    <a class="btn" asp-action="PatientCreate">Add patient</a>
+</div>
+
+<form method="get" class="toolbar">
+    <input type="text" name="q" value="@q" class="input" placeholder="Search by name or patient ID" />
+    <button class="btn btn-sm">Search</button>
+    <a class="btn btn-sm btn-outline" asp-action="Patients">Reset</a>
+</form>
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No patients found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Age</th><th>Contact</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in rows)
+                    {
+                        <tr>
+                            <td>#@p.Id</td>
+                            <td><strong>@p.FullName</strong><div class="muted small">@p.User.Email</div></td>
+                            <td>@p.Sex</td>
+                            <td>@UiHelper.Age(p.Birthdate)</td>
+                            <td>@p.ContactNumber</td>
+                            <td><span class="@(p.User.IsActive ? "badge badge-ok" : "badge badge-off")">@(p.User.IsActive ? "Active" : "Archived")</span></td>
+                            <td>
+                                <div class="actions">
+                                    <a class="btn btn-sm btn-outline" asp-action="PatientEdit" asp-route-id="@p.Id">Edit</a>
+                                    @if (p.User.IsActive)
+                                    {
+                                        <a class="btn btn-sm btn-outline" asp-action="Book" asp-route-patientId="@p.Id">Book</a>
+                                    }
+                                    <form asp-action="PatientToggle" asp-route-id="@p.Id" method="post"
+                                          onsubmit="return confirm('@(p.User.IsActive ? "Archive" : "Reactivate") this patient record?');">
+                                        <button class="btn btn-sm @(p.User.IsActive ? "btn-danger" : "")">@(p.User.IsActive ? "Archive" : "Reactivate")</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

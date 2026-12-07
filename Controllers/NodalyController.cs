@@ -13,17 +13,15 @@ using AppUser = Nodaly_Clinic_Appointment_System.Models.Nodaly.User;
 
 namespace Nodaly_Clinic_Appointment_System.Controllers
 {
-    public class NodalyController : Controller
+    public class NodalyController : AppController
     {
-        private readonly ApplicationDBContext _db;
         private readonly IConfiguration _config;
 
         // Your sign-up views live in a subfolder, so they need explicit paths
         private const string FormsPath = "~/Views/Nodaly/SignUp Forms/";
 
-        public NodalyController(ApplicationDBContext db, IConfiguration config)
+        public NodalyController(ApplicationDBContext db, IConfiguration config) : base(db)
         {
-            _db = db;
             _config = config;
         }
 
@@ -51,19 +49,50 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         public async Task<IActionResult> SignIn(string email, string password, bool rememberMe)
         {
             email = AuthHelper.NormalizeEmail(email);
+            var maxAttempts = Math.Max(1, _config.GetValue("Lockout:MaxAttempts", 5));
+            var lockMinutes = Math.Max(1, _config.GetValue("Lockout:Minutes", 15));
 
             var user = await _db.Users
                 .Include(u => u.Admin)
                 .Include(u => u.Clinic)
-                .Include(u => u.Doctor)
+                .Include(u => u.Doctor).ThenInclude(d => d!.Clinic)
                 .Include(u => u.Patient)
                 .FirstOrDefaultAsync(u => u.Email == email);
 
             string? error = null;
+            var now = DateTime.UtcNow;
 
-            if (user == null || !AuthHelper.VerifyPassword(user, password ?? ""))
+            if (user != null && user.LockoutEnd.HasValue && user.LockoutEnd.Value > now)
+            {
+                // Locked: refuse even a correct password until the cooldown ends
+                var mins = (int)Math.Ceiling((user.LockoutEnd.Value - now).TotalMinutes);
+                error = $"Too many failed attempts. Try again in {mins} minute(s).";
+            }
+            else if (user == null || !AuthHelper.VerifyPassword(user, password ?? ""))
             {
                 error = "Invalid email or password.";
+
+                if (user != null)
+                {
+                    if (user.LockoutEnd.HasValue)   // an old lockout has expired: start counting again
+                    {
+                        user.LockoutEnd = null;
+                        user.FailedLoginAttempts = 0;
+                    }
+
+                    user.FailedLoginAttempts++;
+                    if (user.FailedLoginAttempts >= maxAttempts)
+                    {
+                        user.LockoutEnd = now.AddMinutes(lockMinutes);
+                        user.FailedLoginAttempts = 0;
+                        error = $"Too many failed attempts. Your account is locked for {lockMinutes} minute(s).";
+                    }
+
+                    await _db.SaveChangesAsync();
+                    await LogAsync(user.LockoutEnd.HasValue
+                        ? "Account locked after repeated failed sign-ins"
+                        : "Failed sign-in attempt", "Users", user.Id, user.Id);
+                }
             }
             else if (!user.IsActive)
             {
@@ -76,6 +105,13 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 else if (user.Clinic.ApplicationStatus == ClinicApplicationStatus.Rejected)
                     error = "Your clinic application was rejected.";
             }
+            else if (user.Role == UserRole.Doctor && user.Doctor != null
+                     && user.Doctor.ApprovalStatus != DoctorApprovalStatus.Approved)
+            {
+                error = user.Doctor.ApprovalStatus == DoctorApprovalStatus.Pending
+                    ? $"Your registration is still waiting for approval from {user.Doctor.Clinic.ClinicName}."
+                    : $"Your registration was declined by {user.Doctor.Clinic.ClinicName}.";
+            }
 
             if (error != null)
             {
@@ -84,21 +120,32 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 return View("SignInView");
             }
 
+            if (user!.FailedLoginAttempts != 0 || user.LockoutEnd != null)
+            {
+                user.FailedLoginAttempts = 0;
+                user.LockoutEnd = null;
+                await _db.SaveChangesAsync();
+            }
+
             await HttpContext.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
-                AuthHelper.BuildPrincipal(user!),
+                AuthHelper.BuildPrincipal(user),
                 new AuthenticationProperties
                 {
                     IsPersistent = rememberMe,
                     ExpiresUtc = rememberMe ? DateTimeOffset.UtcNow.AddDays(14) : null
                 });
 
-            return RedirectToAction(AuthHelper.GetDashboardAction(user!.Role));
+            await LogAsync("Signed in", "Users", user.Id, user.Id);
+            return RedirectToAction(AuthHelper.GetDashboardAction(user.Role));
         }
 
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
+            if (User.Identity?.IsAuthenticated == true)
+                await LogAsync("Signed out", "Users", UserId, UserId);
+
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction(nameof(SignInView));
         }
@@ -207,7 +254,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             };
 
             return await FinishSignUpAsync(user, user.Doctor, "SignUpDoctorView",
-                "Account created. You can now sign in.");
+                "Account created. The clinic you selected must accept your registration before you can sign in.");
         }
 
         // =========================================================
@@ -293,20 +340,20 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         }
 
         // =========================================================
-        // DASHBOARDS (placeholders - replace with View() once the pages exist)
+        // DASHBOARDS (kept so existing redirects still work; the pages live in the role controllers)
         // =========================================================
 
         [Authorize(Roles = "Admin")]
-        public IActionResult AdminDashboard() => View("Dashboards/AdminDashboard");
+        public IActionResult AdminDashboard() => RedirectToAction("Dashboard", "Admin");
 
         [Authorize(Roles = "Clinic")]
-        public IActionResult ClinicDashboard() => View("Dashboards/ClinicDashboard");
+        public IActionResult ClinicDashboard() => RedirectToAction("Dashboard", "Clinic");
 
         [Authorize(Roles = "Doctor")]
-        public IActionResult DoctorDashboard() => View("Dashboards/DoctorDashboard");
+        public IActionResult DoctorDashboard() => RedirectToAction("Dashboard", "Doctor");
 
         [Authorize(Roles = "Patient")]
-        public IActionResult PatientDashboard() => View("Dashboards/PatientDashboard");
+        public IActionResult PatientDashboard() => RedirectToAction("Dashboard", "Patient");
 
         // =========================================================
         // PRIVATE HELPERS
@@ -348,6 +395,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 return Form(formName);
             }
 
+            await LogAsync($"New {user.Role} account registered", "Users", user.Id, user.Id);
             TempData["Success"] = successMessage;
             return RedirectToAction(nameof(SignInView));
         }

@@ -1,0 +1,128 @@
+@* Shared by Clinic/Book (walk-ins) and Patient/RequestAppointment.
+   Step 1 (GET): choose doctor + date.  Step 2 (POST): choose a free time and give a reason. *@
+@{
+    var doctors = (List<Doctor>)ViewBag.Doctors;
+    int? doctorId = ViewBag.DoctorId;
+    DateOnly? date = ViewBag.Date;
+    var slots = (List<TimeOnly>?)ViewBag.Slots;
+    var schedules = (List<DoctorSchedule>?)ViewBag.Schedules;
+    var walkin = ViewData["Walkin"] as bool? ?? false;
+    var patients = walkin ? (List<Patient>)ViewBag.Patients : new List<Patient>();
+    int? patientId = walkin ? (int?)ViewBag.PatientId : null;
+    var act = (string)ViewContext.RouteData.Values["action"]!;
+    var minDate = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<section class="panel">
+    <div class="panel-head"><h2>1. Choose a doctor and date</h2></div>
+    <div class="panel-body">
+        @if (doctors.Count == 0)
+        {
+            <div class="empty">No doctors are available for booking right now.</div>
+        }
+        else
+        {
+            <form method="get" asp-action="@act" class="inline-form">
+                @if (walkin)
+                {
+                    <div class="field">
+                        <label for="patientId">Patient</label>
+                        <select id="patientId" name="patientId" class="select" required>
+                            <option value="">Select patient</option>
+                            @foreach (var p in patients)
+                            {
+                                <option value="@p.Id" selected="@(patientId == p.Id)">@p.FullName (#@p.Id)</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <div class="field">
+                    <label for="doctorId">Doctor</label>
+                    <select id="doctorId" name="doctorId" class="select" required>
+                        <option value="">Select doctor</option>
+                        @foreach (var d in doctors)
+                        {
+                            <option value="@d.Id" selected="@(doctorId == d.Id)">@d.FullName · @d.Specialization · @d.Clinic.ClinicName</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="date">Date</label>
+                    <input id="date" type="date" name="date" min="@minDate" value="@(date?.ToString("yyyy-MM-dd"))" class="input" required />
+                </div>
+                <button class="btn" type="submit">Show available times</button>
+            </form>
+        }
+    </div>
+</section>
+
+@if (doctorId.HasValue && schedules != null)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Weekly availability</h2></div>
+        @if (schedules.Count == 0)
+        {
+            <div class="empty">This doctor has no availability schedule yet.</div>
+        }
+        else
+        {
+            <div class="panel-body">
+                @foreach (var s in schedules)
+                {
+                    <span class="badge badge-info" style="margin:0 6px 6px 0">@s.DayOfWeek @UiHelper.Time(s.StartTime) – @UiHelper.Time(s.EndTime)</span>
+                }
+            </div>
+        }
+    </section>
+}
+
+@if (doctorId.HasValue && date.HasValue)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>2. Pick a time on @UiHelper.Date(date.Value)</h2></div>
+        @if (slots == null || slots.Count == 0)
+        {
+            <div class="empty">No open times on that date. Try another date.</div>
+        }
+        else
+        {
+            <div class="panel-body">
+                <form asp-action="@act" method="post">
+                    <input type="hidden" name="doctorId" value="@doctorId" />
+                    <input type="hidden" name="date" value="@date.Value.ToString("yyyy-MM-dd")" />
+                    @if (walkin)
+                    {
+                        <input type="hidden" name="patientId" value="@patientId" />
+                    }
+
+                    <div class="slots">
+                        @foreach (var s in slots)
+                        {
+                            <label class="slot">
+                                <input type="radio" name="time" value="@s.ToString("HH:mm")" required />
+                                <span>@UiHelper.Time(s)</span>
+                            </label>
+                        }
+                    </div>
+
+                    <div class="field" style="margin-top:14px">
+                        <label for="reason">Reason for the visit</label>
+                        <textarea id="reason" name="reason" class="textarea" maxlength="500" required></textarea>
+                    </div>
+
+                    @if (walkin)
+                    {
+                        <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px">
+                            <input type="checkbox" name="approveNow" value="true" checked />
+                            Approve immediately (walk-in)
+                        </label>
+                    }
+
+                    <div class="form-actions">
+                        <button class="btn" type="submit">@(walkin ? "Book appointment" : "Submit request")</button>
+                    </div>
+                </form>
+            </div>
+        }
+    </section>
+}

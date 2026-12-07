@@ -5,7 +5,6 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap');
 
-
 /* =========================================
    BRAND COLORS
 ========================================= */
@@ -19,7 +18,6 @@
     --nodaly-muted: #718096;
     --nodaly-border: #D9E2E9;
 }
-
 
 /* =========================================
    GLOBAL RESET
@@ -48,7 +46,6 @@ body.auth-body {
     min-height: 100vh;
 }
 
-
 /* =========================================
    MAIN AUTHENTICATION LAYOUT
 ========================================= */
@@ -61,7 +58,6 @@ body.auth-body {
     overflow: hidden;
 }
 
-
 /* =========================================
    LEFT BRANDING PANEL
 ========================================= */
@@ -73,13 +69,12 @@ body.auth-body {
     justify-content: space-between;
     min-width: 0;
     min-height: 100vh;
-    padding: 65px 65px 45px;
+    padding: 44px 44px 32px;
     overflow: hidden;
     background: var(--nodaly-navy);
     color: #FFFFFF;
     isolation: isolate;
 }
-
 
 /* BRAND LOGO */
 
@@ -91,13 +86,13 @@ body.auth-body {
 .auth-logo {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 12px;
 }
 
 .auth-logo-image {
     display: block;
-    width: 76px;
-    height: 76px;
+    width: 52px;
+    height: 52px;
     object-fit: contain;
 }
 
@@ -105,20 +100,19 @@ body.auth-body {
     margin: 0;
     color: #FFFFFF;
     font-family: "Montserrat", Arial, sans-serif;
-    font-size: 44px;
+    font-size: 30px;
     font-weight: 700;
-    letter-spacing: -1.5px;
+    letter-spacing: -1px;
 }
 
 .auth-brand-caption {
-    margin: 18px 0 0;
+    margin: 12px 0 0;
     color: rgba(255, 255, 255, 0.68);
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 600;
-    letter-spacing: 2.2px;
+    letter-spacing: 1.8px;
     line-height: 1.9;
 }
-
 
 /* BRAND MESSAGE */
 
@@ -126,35 +120,34 @@ body.auth-body {
     position: relative;
     z-index: 2;
     max-width: 600px;
-    margin: 80px 0;
+    margin: 48px 0;
 }
 
 .auth-eyebrow {
-    margin-bottom: 28px;
+    margin-bottom: 18px;
     color: #55C1D8;
-    font-size: 15px;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 3px;
+    letter-spacing: 2.4px;
 }
 
 .auth-brand-title {
-    margin: 0 0 28px;
+    margin: 0 0 18px;
     color: #FFFFFF;
     font-family: "Montserrat", Arial, sans-serif;
-    font-size: clamp(42px, 3.5vw, 60px);
+    font-size: clamp(28px, 2.6vw, 40px);
     font-weight: 700;
     line-height: 1.18;
-    letter-spacing: -1.8px;
+    letter-spacing: -1px;
 }
 
 .auth-brand-description {
     max-width: 540px;
     margin: 0;
     color: rgba(255, 255, 255, 0.76);
-    font-size: 19px;
-    line-height: 1.9;
+    font-size: 15px;
+    line-height: 1.7;
 }
-
 
 /* =========================================
    LARGE DECORATIVE ZIGZAG
@@ -167,12 +160,11 @@ body.auth-body {
     z-index: -1;
     width: 115%;
     max-width: none;
-    height: 380px;
+    height: 260px;
     opacity: 0.48;
     pointer-events: none;
     overflow: visible;
 }
-
 
 /* BRAND FOOTER */
 
@@ -180,10 +172,9 @@ body.auth-body {
     position: relative;
     z-index: 2;
     color: rgba(255, 255, 255, 0.62);
-    font-size: 15px;
+    font-size: 12px;
     letter-spacing: 0.4px;
 }
-
 
 /* =========================================
    RIGHT FORM PANEL
@@ -195,87 +186,84 @@ body.auth-body {
     justify-content: center;
     min-width: 0;
     min-height: 100vh;
-    padding: 55px clamp(55px, 7vw, 120px);
+    padding: 36px clamp(32px, 5vw, 80px);
     background: var(--nodaly-white);
 }
 
 .auth-form-content {
     width: 100%;
-    max-width: 900px;
+    max-width: 460px;
     margin: auto;
 }
-
 
 /* FORM INTRODUCTION */
 
 .auth-section-label {
-    margin-bottom: 24px;
+    margin-bottom: 10px;
     color: var(--nodaly-blue);
-    font-size: 20px;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 3px;
+    letter-spacing: 2.4px;
 }
 
 .auth-heading {
-    margin: 0 0 22px;
+    margin: 0 0 8px;
     color: var(--nodaly-navy);
     font-family: "Montserrat", Arial, sans-serif;
-    font-size: clamp(64px, 5vw, 82px);
+    font-size: clamp(26px, 2.3vw, 32px);
     font-weight: 700;
     line-height: 1.12;
-    letter-spacing: -2px;
+    letter-spacing: -0.8px;
 }
 
 .auth-subheading {
-    margin: 0 0 50px;
+    margin: 0 0 24px;
     color: var(--nodaly-muted);
-    font-size: 24px;
-    line-height: 1.7;
+    font-size: 14px;
+    line-height: 1.6;
 }
-
 
 /* =========================================
    FORM FIELDS
 ========================================= */
 
 .auth-field {
-    margin-bottom: 38px;
+    margin-bottom: 16px;
 }
 
 .auth-label {
     display: block;
-    margin-bottom: 16px;
+    margin-bottom: 6px;
     color: var(--nodaly-text);
-    font-size: 24px;
+    font-size: 13px;
     font-weight: 700;
 }
 
 .auth-input {
     display: block;
     width: 100%;
-    min-height: 96px;
-    padding: 26px 30px;
+    min-height: 44px;
+    padding: 10px 14px;
     border: 1.5px solid var(--nodaly-border);
-    border-radius: 14px;
+    border-radius: 8px;
     outline: none;
     background: #FFFFFF;
     color: var(--nodaly-text);
     font-family: "Open Sans", Arial, sans-serif;
-    font-size: 23px;
+    font-size: 14px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .auth-input::placeholder {
     color: #788696;
-    font-size: 21px;
+    font-size: 14px;
     opacity: 1;
 }
 
 .auth-input:focus {
     border-color: var(--nodaly-blue);
-    box-shadow: 0 0 0 5px rgba(0, 122, 173, 0.13);
+    box-shadow: 0 0 0 3px rgba(0, 122, 173, 0.13);
 }
-
 
 /* =========================================
    REMEMBER ME
@@ -284,26 +272,25 @@ body.auth-body {
 .auth-options {
     display: flex;
     align-items: center;
-    gap: 14px;
-    margin: 16px 0 42px;
+    gap: 10px;
+    margin: 4px 0 20px;
     color: var(--nodaly-text);
-    font-size: 21px;
+    font-size: 13px;
 }
 
 .auth-options label {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     cursor: pointer;
 }
 
 .auth-options input[type="checkbox"] {
-    width: 26px;
-    height: 26px;
+    width: 16px;
+    height: 16px;
     accent-color: var(--nodaly-blue);
     cursor: pointer;
 }
-
 
 /* =========================================
    LOGIN BUTTON
@@ -312,14 +299,14 @@ body.auth-body {
 .auth-button {
     display: block;
     width: 100%;
-    min-height: 94px;
-    padding: 24px 30px;
+    min-height: 44px;
+    padding: 10px 16px;
     border: none;
-    border-radius: 14px;
+    border-radius: 8px;
     background: var(--nodaly-blue);
     color: #FFFFFF;
     font-family: "Open Sans", Arial, sans-serif;
-    font-size: 24px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
     transition: background 0.2s ease, transform 0.2s ease;
@@ -333,16 +320,15 @@ body.auth-body {
     transform: scale(0.99);
 }
 
-
 /* =========================================
    REGISTRATION
 ========================================= */
 
 .auth-register {
-    margin-top: 42px;
+    margin-top: 20px;
     color: var(--nodaly-muted);
-    font-size: 21px;
-    line-height: 1.8;
+    font-size: 13px;
+    line-height: 1.7;
 }
 
 .auth-link {
@@ -357,28 +343,41 @@ body.auth-body {
 }
 
 .auth-note {
-    margin-top: 22px;
+    margin-top: 12px;
     color: var(--nodaly-muted);
-    font-size: 17px;
+    font-size: 12px;
     line-height: 1.8;
 }
-
 
 /* =========================================
    ERROR MESSAGE
 ========================================= */
 
 .auth-alert {
-    margin-bottom: 28px;
-    padding: 20px 22px;
+    margin-bottom: 16px;
+    padding: 11px 14px;
     border: 1px solid #F0B8B8;
-    border-radius: 10px;
+    border-radius: 8px;
     background: #FFF1F1;
     color: #A52A2A;
-    font-size: 19px;
-    line-height: 1.7;
+    font-size: 13px;
+    line-height: 1.6;
 }
 
+/* =========================================
+   SUCCESS MESSAGE
+========================================= */
+
+.auth-success {
+    margin-bottom: 16px;
+    padding: 11px 14px;
+    border: 1px solid #B7DFC4;
+    border-radius: 8px;
+    background: #EEF9F1;
+    color: #1E6B3A;
+    font-size: 13px;
+    line-height: 1.6;
+}
 
 /* =========================================
    TABLET RESPONSIVE
@@ -391,66 +390,50 @@ body.auth-body {
     }
 
     .auth-brand-panel {
-        padding: 45px 35px;
     }
 
     .auth-logo-image {
-        width: 60px;
-        height: 60px;
     }
 
     .auth-logo-name {
-        font-size: 36px;
     }
 
     .auth-brand-title {
-        font-size: 42px;
     }
 
     .auth-brand-description {
-        font-size: 16px;
     }
 
     .auth-decoration {
         right: -45px;
         bottom: 20px;
         width: 120%;
-        height: 300px;
+        height: 216px;
         opacity: 0.4;
     }
 
     .auth-form-panel {
-        padding: 45px;
     }
 
     .auth-form-content {
-        max-width: 760px;
+        max-width: 460px;
     }
 
     .auth-heading {
-        font-size: 58px;
     }
 
     .auth-subheading {
-        font-size: 21px;
-        margin-bottom: 40px;
     }
 
     .auth-label {
-        font-size: 21px;
     }
 
     .auth-input {
-        min-height: 82px;
-        font-size: 20px;
     }
 
     .auth-button {
-        min-height: 82px;
-        font-size: 21px;
     }
 }
-
 
 /* =========================================
    MOBILE RESPONSIVE
@@ -467,53 +450,44 @@ body.auth-body {
 
     .auth-brand-panel {
         min-height: auto;
-        padding: 35px 7%;
+        padding: 28px 7%;
     }
 
     .auth-logo-image {
-        width: 48px;
-        height: 48px;
     }
 
     .auth-logo-name {
-        font-size: 29px;
     }
 
     .auth-brand-caption {
-        font-size: 9px;
     }
 
     .auth-brand-content {
-        margin: 45px 0 25px;
     }
 
     .auth-eyebrow {
-        font-size: 11px;
     }
 
     .auth-brand-title {
-        font-size: 32px;
     }
 
     .auth-brand-description {
-        font-size: 14px;
     }
 
     .auth-brand-footer {
-        font-size: 11px;
     }
 
     .auth-decoration {
         right: -25px;
         bottom: 10px;
         width: 110%;
-        height: 170px;
+        height: 122.4px;
         opacity: 0.35;
     }
 
     .auth-form-panel {
         min-height: auto;
-        padding: 45px 7% 55px;
+        padding: 32px 7% 40px;
     }
 
     .auth-form-content {
@@ -521,73 +495,53 @@ body.auth-body {
     }
 
     .auth-section-label {
-        font-size: 15px;
     }
 
     .auth-heading {
-        font-size: 42px;
-        letter-spacing: -1px;
     }
 
     .auth-subheading {
-        margin-bottom: 30px;
-        font-size: 17px;
     }
 
     .auth-field {
-        margin-bottom: 25px;
     }
 
     .auth-label {
-        font-size: 17px;
     }
 
     .auth-input {
-        min-height: 64px;
-        padding: 16px;
-        font-size: 17px;
     }
 
     .auth-input::placeholder {
-        font-size: 15px;
     }
 
     .auth-options {
-        font-size: 16px;
     }
 
     .auth-options input[type="checkbox"] {
-        width: 20px;
-        height: 20px;
     }
 
     .auth-button {
-        min-height: 64px;
-        font-size: 18px;
     }
 
     .auth-register {
-        margin-top: 30px;
-        font-size: 16px;
     }
 
     .auth-note {
-        font-size: 14px;
     }
 
     .auth-alert {
-        font-size: 15px;
     }
 }
 
 /* SIGN UP ROLE SELECTION */
 
 .auth-role-note {
-    margin-top: 14px;
-    margin-bottom: 28px;
+    margin-top: 4px;
+    margin-bottom: 18px;
     color: var(--nodaly-muted);
     font-family: 'Open Sans', sans-serif;
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.7;
 }
 
@@ -607,9 +561,9 @@ body.auth-body {
 .role-selection {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    margin-top: 12px;
-    margin-bottom: 28px;
+    gap: 10px;
+    margin-top: 8px;
+    margin-bottom: 16px;
 }
 
 .role-card {
@@ -628,10 +582,10 @@ body.auth-body {
 .role-card-content {
     display: flex;
     flex-direction: column;
-    min-height: 175px;
-    padding: 22px;
+    min-height: 110px;
+    padding: 14px;
     border: 1.5px solid var(--nodaly-border);
-    border-radius: 12px;
+    border-radius: 10px;
     background: var(--nodaly-white);
     transition: border-color 0.2s ease,
                 background 0.2s ease,
@@ -656,38 +610,36 @@ body.auth-body {
 .role-icon {
     color: var(--nodaly-blue);
     font-family: 'Montserrat', sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
 }
 
 .role-title {
     color: var(--nodaly-navy);
     font-family: 'Montserrat', sans-serif;
-    font-size: 19px;
+    font-size: 15px;
     font-weight: 700;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
 }
 
 .role-description {
     color: var(--nodaly-muted);
     font-family: 'Open Sans', sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.6;
 }
 
 @media (max-width: 650px) {
     .role-selection {
         grid-template-columns: 1fr;
-        gap: 12px;
+
     }
 
     .role-card-content {
-        min-height: 135px;
-        padding: 18px;
+
     }
 }
-
 
 /* =========================================
    PATIENT REGISTRATION PAGE
@@ -695,37 +647,37 @@ body.auth-body {
 
 .patient-form-content {
     width: 100%;
-    max-width: 900px;
+    max-width: 640px;
     margin: 0 auto;
 }
 
 .patient-form-content .auth-heading {
-    font-size: clamp(38px, 3.2vw, 54px);
+    font-size: clamp(24px, 2.1vw, 30px);
 }
 
 .patient-form-content .auth-subheading {
-    font-size: 18px;
-    margin-bottom: 28px;
+    font-size: 14px;
+    margin-bottom: 18px;
 }
 
 .patient-form-section {
-    margin-top: 25px;
+    margin-top: 18px;
 }
 
 .patient-section-title {
     font-family: 'Montserrat', sans-serif;
-    font-size: 19px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--nodaly-navy);
-    margin-bottom: 17px;
-    padding-bottom: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
     border-bottom: 1px solid var(--nodaly-border);
 }
 
 .patient-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 20px;
+    gap: 12px 14px;
 }
 
 .patient-full-width {
@@ -737,17 +689,17 @@ body.auth-body {
 }
 
 .patient-form-content .auth-label {
-    font-size: 15px;
-    margin-bottom: 8px;
+    font-size: 12.5px;
+    margin-bottom: 5px;
 }
 
 .patient-form-content .auth-input {
     width: 100%;
-    min-height: 58px;
-    padding: 13px 16px;
-    font-size: 15px;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 13.5px;
     border: 1px solid var(--nodaly-border);
-    border-radius: 9px;
+    border-radius: 8px;
     background: #FFFFFF;
     color: var(--nodaly-text);
     box-sizing: border-box;
@@ -761,7 +713,7 @@ body.auth-body {
 
 .patient-form-content .auth-input::placeholder {
     color: #9AA7B4;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .patient-form-content select.auth-input {
@@ -770,15 +722,15 @@ body.auth-body {
 
 .patient-address {
     resize: vertical;
-    min-height: 95px !important;
+    min-height: 72px !important;
     font-family: 'Open Sans', sans-serif;
 }
 
 .patient-form-content .auth-button {
     width: 100%;
-    min-height: 62px;
-    margin-top: 28px;
-    font-size: 17px;
+    min-height: 44px;
+    margin-top: 18px;
+    font-size: 14px;
 }
 
 .patient-navigation {
@@ -786,9 +738,9 @@ body.auth-body {
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 24px;
-    font-size: 14px;
+    gap: 8px;
+    margin-top: 16px;
+    font-size: 13px;
 }
 
 .patient-navigation p {
@@ -806,22 +758,18 @@ body.auth-body {
     text-decoration: underline;
 }
 
-
 /* TABLET */
 @media (max-width: 1100px) {
     .patient-form-content {
-        max-width: 760px;
+        max-width: 600px;
     }
 
     .patient-form-grid {
-        gap: 16px;
     }
 
     .patient-form-content .auth-input {
-        min-height: 54px;
     }
 }
-
 
 /* MOBILE */
 @media (max-width: 650px) {
@@ -834,15 +782,12 @@ body.auth-body {
     }
 
     .patient-form-section {
-        margin-top: 22px;
     }
 
     .patient-section-title {
-        font-size: 17px;
     }
 
     .patient-form-content .auth-heading {
-        font-size: 34px;
     }
 
     .patient-navigation {
@@ -851,14 +796,13 @@ body.auth-body {
     }
 }
 
-
 /* =========================================
    PATIENT REGISTRATION - MODERN AUTH STYLE
    ========================================= */
 
 .patient-form-content {
     font-family: 'Open Sans', sans-serif;
-    max-width: 900px;
+    max-width: 640px;
     width: 100%;
 }
 
@@ -871,7 +815,7 @@ body.auth-body {
 }
 
 .patient-section-title {
-    font-size: 21px;
+    font-size: 14px;
     margin: 32px 0 18px;
     letter-spacing: -0.4px;
 }
@@ -880,7 +824,7 @@ body.auth-body {
 .patient-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 24px;
+    gap: 12px 14px;
 }
 
 .patient-form-group {
@@ -897,7 +841,7 @@ body.auth-body {
 /* Labels */
 .patient-form-group label {
     font-family: 'Montserrat', sans-serif;
-    font-size: 14px;
+    font-size: 12.5px;
     font-weight: 600;
     color: var(--nodaly-navy);
     letter-spacing: 0.1px;
@@ -908,17 +852,17 @@ body.auth-body {
 .patient-form-group select,
 .patient-form-group textarea {
     width: 100%;
-    min-height: 62px;
-    padding: 16px 19px;
+    min-height: 40px;
+    padding: 8px 12px;
 
     font-family: 'Open Sans', sans-serif;
-    font-size: 15px;
+    font-size: 13.5px;
     font-weight: 400;
     color: var(--nodaly-text);
 
     background: var(--nodaly-white);
     border: 1px solid var(--nodaly-border);
-    border-radius: 12px;
+    border-radius: 8px;
 
     outline: none;
     box-shadow: none;
@@ -929,7 +873,7 @@ body.auth-body {
 
 /* Textarea */
 .patient-form-group textarea {
-    min-height: 110px;
+    min-height: 76px;
     resize: vertical;
 }
 
@@ -937,7 +881,7 @@ body.auth-body {
 .patient-form-group input::placeholder,
 .patient-form-group textarea::placeholder {
     font-family: 'Open Sans', sans-serif;
-    font-size: 14px;
+    font-size: 13px;
     color: #9AA7B4;
     opacity: 1;
 }
@@ -953,24 +897,24 @@ body.auth-body {
 
 /* Section spacing */
 .patient-form-section {
-    margin-bottom: 30px;
+    margin-bottom: 18px;
 }
 
 /* Submit button */
 .patient-form-content .auth-submit-button {
     width: 100%;
-    min-height: 70px;
-    margin-top: 10px;
+    min-height: 44px;
+    margin-top: 8px;
 
     font-family: 'Montserrat', sans-serif;
-    font-size: 17px;
+    font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.2px;
 
     color: #FFFFFF;
     background: var(--nodaly-blue);
     border: none;
-    border-radius: 12px;
+    border-radius: 8px;
 
     transition: background-color 0.2s ease,
                 transform 0.2s ease;
@@ -987,11 +931,11 @@ body.auth-body {
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    margin-top: 24px;
+    gap: 6px;
+    margin-top: 16px;
 
     font-family: 'Open Sans', sans-serif;
-    font-size: 14px;
+    font-size: 13px;
     color: var(--nodaly-muted);
 }
 
@@ -1009,7 +953,6 @@ body.auth-body {
 @media (max-width: 650px) {
     .patient-form-grid {
         grid-template-columns: 1fr;
-        gap: 18px;
     }
 
     .patient-full-width {
@@ -1017,18 +960,13 @@ body.auth-body {
     }
 
     .patient-section-title {
-        font-size: 19px;
     }
 
     .patient-form-group input,
     .patient-form-group select,
     .patient-form-group textarea {
-        min-height: 58px;
-        font-size: 14px;
     }
 
     .patient-form-content .auth-submit-button {
-        min-height: 62px;
-        font-size: 15px;
     }
 }

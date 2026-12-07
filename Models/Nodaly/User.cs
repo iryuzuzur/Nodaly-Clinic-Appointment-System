@@ -25,6 +25,10 @@ namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
 
         public bool IsActive { get; set; } = true;
 
+        // Sign-in lockout (see SQL/dbsetup_proposed_changes.sql)
+        public int FailedLoginAttempts { get; set; }
+        public DateTime? LockoutEnd { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // One profile per user, depending on Role

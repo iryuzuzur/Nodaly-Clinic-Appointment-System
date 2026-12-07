@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "Doctors & Schedules";
+    var rows = (List<Doctor>)ViewBag.Rows;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Doctors &amp; schedules</h1>
+        <p>Doctors who registered under your clinic need your approval before they can sign in.</p>
+    </div>
+</div>
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No doctors have registered under your clinic yet.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Doctor</th><th>Specialization</th><th>License</th><th>Schedule</th><th>Registration</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var d in rows)
+                    {
+                        <tr>
+                            <td><strong>@d.FullName</strong><div class="muted small">@d.User.Email · @d.ContactNumber</div></td>
+                            <td>@d.Specialization</td>
+                            <td>@d.LicenseNumber</td>
+                            <td>@d.Schedules.Count slot(s)</td>
+                            <td><span class="@UiHelper.Badge(d.ApprovalStatus)">@d.ApprovalStatus</span></td>
+                            <td>
+                                <div class="actions">
+                                    @if (d.ApprovalStatus != DoctorApprovalStatus.Approved)
+                                    {
+                                        <form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post">
+                                            <input type="hidden" name="decision" value="Approve" />
+                                            <button class="btn btn-sm">Approve</button>
+                                        </form>
+                                    }
+                                    @if (d.ApprovalStatus != DoctorApprovalStatus.Rejected)
+                                    {
+                                        <form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post" onsubmit="return confirm('Reject this doctor?');">
+                                            <input type="hidden" name="decision" value="Reject" />
+                                            <button class="btn btn-sm btn-danger">Reject</button>
+                                        </form>
+                                    }
+                                    <a class="btn btn-sm btn-outline" asp-action="Schedule" asp-route-id="@d.Id">Schedule</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

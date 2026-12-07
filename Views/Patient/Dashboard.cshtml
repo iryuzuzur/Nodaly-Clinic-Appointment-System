@@ -1,0 +1,46 @@
+@{
+    ViewData["Title"] = "Patient Dashboard";
+    var patient = (Patient)ViewBag.Patient;
+    var counts = (Dictionary<AppointmentStatus, int>)ViewBag.StatusCounts;
+    var upcoming = (List<Appointment>)ViewBag.Upcoming;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Hello, @patient.FullName</h1>
+        <p>Your appointments and records in one place.</p>
+    </div>
+    <a class="btn" asp-action="RequestAppointment">Request appointment</a>
+</div>
+
+<div class="stats">
+    <div class="stat accent"><div class="label">Pending</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Pending)</div><div class="hint">awaiting the clinic</div></div>
+    <div class="stat"><div class="label">Approved</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Approved)</div></div>
+    <div class="stat"><div class="label">Completed</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Completed)</div></div>
+    <div class="stat"><div class="label">Cancelled</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Cancelled)</div></div>
+    <div class="stat"><div class="label">My records</div><div class="value">@ViewBag.RecordCount</div><div class="hint"><a asp-action="Records">view records</a></div></div>
+</div>
+
+<section class="panel">
+    <div class="panel-head"><h2>Upcoming appointments</h2><a class="btn btn-sm btn-outline" asp-action="Appointments">All appointments</a></div>
+    @if (upcoming.Count == 0)
+    {
+        <div class="empty">You have no upcoming appointments.</div>
+    }
+    else
+    {
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>When</th><th>Doctor</th><th>Clinic</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var a in upcoming)
+            {
+                <tr>
+                    <td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td>
+                    <td>@a.Doctor.FullName<div class="muted small">@a.Doctor.Specialization</div></td>
+                    <td>@a.Doctor.Clinic.ClinicName</td>
+                    <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
+                </tr>
+            }
+            </tbody></table></div>
+    }
+</section>
