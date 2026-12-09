@@ -43,6 +43,9 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.TodayCount = await mine.CountAsync(a => a.AppointmentDate == today && a.Status == AppointmentStatus.Approved);
             ViewBag.NeedsRecord = await mine.CountAsync(a => a.Status == AppointmentStatus.Approved
                                                               && a.AppointmentDate <= today && a.Consultation == null);
+            ViewBag.Overdue = await mine.Include(a => a.Patient)
+                .Where(a => a.Status == AppointmentStatus.Approved && a.AppointmentDate < today && a.Consultation == null)
+                .OrderBy(a => a.AppointmentDate).ToListAsync();
             ViewBag.PatientsSeen = await mine.Where(a => a.Status == AppointmentStatus.Completed)
                 .Select(a => a.PatientId).Distinct().CountAsync();
 
@@ -147,6 +150,9 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 return Fail("Only approved appointments can be marked as completed.", nameof(Appointments));
             if (a.Consultation == null)    // BR-8
                 return Fail("Save the consultation record first.", nameof(Consultation), new { id });
+
+            if (a.AppointmentDate > DateOnly.FromDateTime(DateTime.Now))
+                return Fail("A future appointment cannot be marked as completed.", nameof(Appointments));
 
             a.Status = AppointmentStatus.Completed;
             await _db.SaveChangesAsync();

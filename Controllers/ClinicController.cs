@@ -45,6 +45,10 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             _db.Appointments.Include(a => a.Doctor).Include(a => a.Patient)
                 .FirstOrDefaultAsync(a => a.Id == id && a.Doctor.ClinicId == _clinic.Id);
 
+        // Patients with an appointment at this clinic
+        private IQueryable<Patient> ClinicPatients() =>
+            _db.Patients.Where(p => p.Appointments.Any(a => a.Doctor.ClinicId == _clinic.Id));
+
         // ---------------- Dashboard ----------------
 
         public async Task<IActionResult> Dashboard()
@@ -59,7 +63,9 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.TodayCount = await appts.CountAsync(a => a.AppointmentDate == today && a.Status == AppointmentStatus.Approved);
             ViewBag.Doctors = await _db.Doctors.CountAsync(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved);
             ViewBag.PendingDoctors = await _db.Doctors.CountAsync(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Pending);
-            ViewBag.Patients = await _db.Patients.CountAsync(p => p.User.IsActive);
+            ViewBag.Patients = await ClinicPatients().CountAsync(p => p.User.IsActive);
+            ViewBag.PendingDoctorList = await _db.Doctors.Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Pending).ToListAsync();
+            ViewBag.NoSchedule = await _db.Doctors.Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved && !d.Schedules.Any()).ToListAsync();
 
             ViewBag.NeedsReview = await appts.Include(a => a.Patient).Include(a => a.Doctor)
                 .Where(a => a.Status == AppointmentStatus.Pending)
@@ -92,6 +98,9 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             if (a == null) return NotFound();
             if (a.Status != AppointmentStatus.Pending)    // TRK-5
                 return Fail("Only pending appointments can be approved.", nameof(Requests));
+
+            if (a.AppointmentDate.ToDateTime(a.AppointmentTime) < DateTime.Now)
+                return Fail("That time has passed. Reschedule or cancel it instead.", nameof(Requests));
 
             a.Status = AppointmentStatus.Approved;
             a.ApprovedByClinicId = _clinic.Id;
@@ -148,8 +157,17 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         // ---------------- Walk-in booking ----------------
 
         [HttpGet]
-        public async Task<IActionResult> Book(int? patientId, int? doctorId, DateOnly? date)
+        public async Task<IActionResult> Book(int? patientId, int? doctorId, DateOnly? date, string? find)
         {
+            if (!string.IsNullOrWhiteSpace(find))
+            {
+                var key = find.Trim().TrimStart('#');
+                var email = AuthHelper.NormalizeEmail(key);
+                int.TryParse(key, out var pid);
+                patientId = await _db.Patients.Where(p => p.User.IsActive && (p.Id == pid || p.User.Email == email))
+                    .Select(p => (int?)p.Id).FirstOrDefaultAsync();
+                if (patientId == null) TempData["Error"] = "No active patient has that ID or email.";
+            }
             await LoadBookingAsync(patientId, doctorId, date);
             return View();
         }
@@ -181,7 +199,8 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
         private async Task LoadBookingAsync(int? patientId, int? doctorId, DateOnly? date)
         {
-            ViewBag.Patients = await _db.Patients.Where(p => p.User.IsActive).OrderBy(p => p.FullName).ToListAsync();
+            ViewBag.Patients = await _db.Patients.Where(p => p.User.IsActive && (p.Id == patientId
+                || p.Appointments.Any(a => a.Doctor.ClinicId == _clinic.Id))).OrderBy(p => p.FullName).ToListAsync();
             ViewBag.Doctors = await _db.Doctors.Include(d => d.Clinic)
                 .Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved && d.User.IsActive)
                 .OrderBy(d => d.FullName).ToListAsync();
@@ -201,7 +220,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
         public async Task<IActionResult> Patients(string? q)
         {
-            var query = _db.Patients.Include(p => p.User).AsQueryable();
+            var query = ClinicPatients().Include(p => p.User).AsQueryable();
             if (!string.IsNullOrWhiteSpace(q))
                 query = query.Where(p => p.FullName.Contains(q) || p.Id.ToString() == q);
 
@@ -263,13 +282,13 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             }
 
             await LogAsync($"Added patient record #{patient.Id}", "Patients", patient.Id);
-            return Done("Patient added. Give them the email and the temporary password you set.", nameof(Patients));
+            return Done("Patient added. Share the temporary password, then book their visit.", nameof(Book), new { patientId = patient.Id });
         }
 
         [HttpGet]
         public async Task<IActionResult> PatientEdit(int id)
         {
-            var p = await _db.Patients.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == id);
+            var p = await ClinicPatients().Include(x => x.User).FirstOrDefaultAsync(x => x.Id == id);
             if (p == null) return NotFound();
             ViewBag.Mode = "Edit";
             ViewBag.P = p;
@@ -281,7 +300,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         public async Task<IActionResult> PatientEdit(int id, string fullName, string contactNumber,
             DateTime birthdate, string sex, string address)
         {
-            var p = await _db.Patients.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == id);
+            var p = await ClinicPatients().Include(x => x.User).FirstOrDefaultAsync(x => x.Id == id);
             if (p == null) return NotFound();
 
             p.FullName = (fullName ?? "").Trim();
@@ -305,19 +324,6 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             await _db.SaveChangesAsync();
             await LogAsync($"Updated patient record #{p.Id}", "Patients", p.Id);
             return Done("Patient record updated.", nameof(Patients));
-        }
-
-        // Patients are never erased (BR-7): their account is deactivated / reactivated instead
-        [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> PatientToggle(int id)
-        {
-            var p = await _db.Patients.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == id);
-            if (p == null) return NotFound();
-
-            p.User.IsActive = !p.User.IsActive;
-            await _db.SaveChangesAsync();
-            await LogAsync($"{(p.User.IsActive ? "Reactivated" : "Archived")} patient record #{p.Id}", "Patients", p.Id);
-            return Done(p.User.IsActive ? "Patient record reactivated." : "Patient record archived.", nameof(Patients));
         }
 
         // ---------------- Doctors: approval + weekly schedules ----------------

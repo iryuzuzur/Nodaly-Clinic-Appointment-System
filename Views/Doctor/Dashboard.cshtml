@@ -25,6 +25,19 @@
     <div class="stat"><div class="label">Patients seen</div><div class="value">@ViewBag.PatientsSeen</div></div>
 </div>
 
+@if (((List<Appointment>)ViewBag.Overdue).Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Overdue records</h2></div>
+        <div class="table-wrap"><table class="table"><tbody>
+            @foreach (var a in (List<Appointment>)ViewBag.Overdue)
+            {
+                <tr><td>@UiHelper.Date(a.AppointmentDate)</td><td>@a.Patient.FullName</td><td><a class="btn btn-sm" asp-action="Consultation" asp-route-id="@a.Id">Write record</a></td></tr>
+            }
+        </tbody></table></div>
+    </section>
+}
+
 <div class="two-col">
     <section class="panel">
         <div class="panel-head"><h2>Today's appointments</h2><a class="btn btn-sm btn-outline" asp-action="Appointments">All appointments</a></div>

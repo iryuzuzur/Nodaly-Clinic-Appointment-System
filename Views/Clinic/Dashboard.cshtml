@@ -36,6 +36,15 @@
     <div class="stat"><div class="label">Active patients</div><div class="value">@ViewBag.Patients</div></div>
 </div>
 
+@foreach (var d in (List<Doctor>)ViewBag.PendingDoctorList)
+{
+    <div class="panel panel-head"><span>@d.FullName (@d.Specialization) is waiting for approval</span><div class="actions"><form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post"><button name="decision" value="Approve" class="btn btn-sm ">Approve</button></form><form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post"><button name="decision" value="Reject" class="btn btn-sm btn-danger" onclick="return confirm('Reject?')">Reject</button></form></div></div>
+}
+@foreach (var d in (List<Doctor>)ViewBag.NoSchedule)
+{
+    <div class="msg msg-err">@d.FullName has no schedule and cannot be booked. <a asp-action="Schedule" asp-route-id="@d.Id">Set schedule</a></div>
+}
+
 <div class="two-col">
     <section class="panel">
         <div class="panel-head"><h2>Requests to review</h2><a class="btn btn-sm btn-outline" asp-action="Requests" asp-route-status="Pending">View all</a></div>
@@ -46,11 +55,11 @@
         else
         {
             <div class="table-wrap"><table class="table">
-                <thead><tr><th>When</th><th>Patient</th><th>Doctor</th></tr></thead>
+                <thead><tr><th>When</th><th>Patient</th><th>Doctor</th><th></th></tr></thead>
                 <tbody>
                 @foreach (var a in review)
                 {
-                    <tr><td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td><td>@a.Patient.FullName</td><td>@a.Doctor.FullName</td></tr>
+                    <tr><td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td><td>@a.Patient.FullName</td><td>@a.Doctor.FullName</td><td><div class="actions">@if (a.AppointmentDate.ToDateTime(a.AppointmentTime) >= DateTime.Now) { <form asp-action="Approve" asp-route-id="@a.Id" method="post"><button class="btn btn-sm ">Approve</button></form> }<form asp-action="Cancel" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Cancel this appointment?');"><button class="btn btn-sm btn-danger">Cancel</button></form></div></td></tr>
                 }
                 </tbody></table></div>
         }

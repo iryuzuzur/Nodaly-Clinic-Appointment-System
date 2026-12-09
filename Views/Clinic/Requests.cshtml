@@ -44,7 +44,7 @@
                             <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
                             <td>
                                 <div class="actions">
-                                    @if (a.Status == AppointmentStatus.Pending)
+                                    @if (a.Status == AppointmentStatus.Pending && a.AppointmentDate.ToDateTime(a.AppointmentTime) >= DateTime.Now)
                                     {
                                         <form asp-action="Approve" asp-route-id="@a.Id" method="post"><button class="btn btn-sm">Approve</button></form>
                                     }

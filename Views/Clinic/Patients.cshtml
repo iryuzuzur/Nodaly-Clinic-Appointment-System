@@ -45,11 +45,7 @@
                                     {
                                         <a class="btn btn-sm btn-outline" asp-action="Book" asp-route-patientId="@p.Id">Book</a>
                                     }
-                                    <form asp-action="PatientToggle" asp-route-id="@p.Id" method="post"
-                                          onsubmit="return confirm('@(p.User.IsActive ? "Archive" : "Reactivate") this patient record?');">
-                                        <button class="btn btn-sm @(p.User.IsActive ? "btn-danger" : "")">@(p.User.IsActive ? "Archive" : "Reactivate")</button>
-                                    </form>
-                                </div>
+                                                                    </div>
                             </td>
                         </tr>
                     }
