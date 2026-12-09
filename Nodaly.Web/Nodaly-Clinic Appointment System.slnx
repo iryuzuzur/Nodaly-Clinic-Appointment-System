@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../Nodaly.Test/Nodaly.AutomatedTests.csproj" />
+  <Project Path="Nodaly-Clinic Appointment System.csproj" />
+</Solution>
