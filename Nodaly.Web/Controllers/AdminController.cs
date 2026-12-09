@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Nodaly_Clinic_Appointment_System.Data;
+using Nodaly_Clinic_Appointment_System.Helpers;
 using Nodaly_Clinic_Appointment_System.Models.Nodaly;
+using AppUser = Nodaly_Clinic_Appointment_System.Models.Nodaly.User;
 
 namespace Nodaly_Clinic_Appointment_System.Controllers
 {
@@ -11,7 +13,14 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
     [Authorize(Roles = "Admin")]
     public class AdminController : AppController
     {
-        public AdminController(ApplicationDBContext db) : base(db) { }
+        private readonly IConfiguration _config;
+
+        public AdminController(ApplicationDBContext db, IConfiguration config) : base(db)
+        {
+            _config = config;
+        }
+
+        private int SlotMinutes => _config.GetValue("Scheduling:SlotMinutes", ScheduleHelper.DefaultSlotMinutes);
 
         public async Task<IActionResult> Dashboard()
         {
@@ -112,15 +121,255 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             return Done($"Account {(user.IsActive ? "activated" : "deactivated")}.", target);
         }
 
-        // ---------------- Read-only lists ----------------
+        // SRS ADM-2: update a user account (the sign-in email)
+        [HttpGet]
+        public async Task<IActionResult> UserEdit(int id)
+        {
+            var u = await _db.Users
+                .Include(x => x.Admin).Include(x => x.Clinic)
+                .Include(x => x.Doctor).Include(x => x.Patient)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (u == null) return NotFound();
+
+            ViewBag.U = u;
+            return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> UserEdit(int id, string email)
+        {
+            var u = await _db.Users
+                .Include(x => x.Admin).Include(x => x.Clinic)
+                .Include(x => x.Doctor).Include(x => x.Patient)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (u == null) return NotFound();
+
+            email = AuthHelper.NormalizeEmail(email);
+            u.Email = email;
+
+            var error = AuthHelper.ValidateModel(u);
+            if (error == null && await _db.Users.AnyAsync(x => x.Email == email && x.Id != id))
+                error = "That email is already registered.";
+            if (error == null)
+            {
+                try
+                {
+                    await _db.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    error = "Could not save the account. That email may already be registered.";
+                }
+            }
+
+            if (error != null)
+            {
+                ViewBag.Error = error;
+                ViewBag.U = u;
+                return View();
+            }
+
+            await LogAsync($"Updated {u.Role} account", "Users", u.Id);
+            return Done("Account updated.", nameof(Users));
+        }
+
+        // SRS ADM-4: set a temporary password; the user must change it at next login
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(int id)
+        {
+            var user = await _db.Users.FindAsync(id);
+            if (user == null) return NotFound();
+
+            var temp = AuthHelper.GenerateTemporaryPassword();
+            user.PasswordHash = AuthHelper.HashPassword(user, temp);
+            user.MustChangePassword = true;
+            await _db.SaveChangesAsync();
+            await LogAsync($"Reset password of {user.Role} account", "Users", user.Id);
+
+            return Done($"Temporary password for {user.Email}: {temp}  (shown once, the user must change it at the next sign-in)", nameof(Users));
+        }
+
+        // ---------------- Doctors: view, add, update ----------------
 
         public async Task<IActionResult> Doctors()
         {
             ViewBag.Rows = await _db.Doctors
-                .Include(d => d.Clinic).Include(d => d.User)
+                .Include(d => d.Clinic).Include(d => d.User).Include(d => d.Schedules)
                 .OrderBy(d => d.FullName).ToListAsync();
             return View();
         }
+
+        private async Task LoadApprovedClinicsAsync()
+        {
+            ViewBag.Clinics = await _db.Clinics
+                .Where(c => c.ApplicationStatus == ClinicApplicationStatus.Approved)
+                .OrderBy(c => c.ClinicName).ToListAsync();
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DoctorCreate()
+        {
+            ViewBag.Mode = "Create";
+            await LoadApprovedClinicsAsync();
+            return View("DoctorForm");
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> DoctorCreate(string fullName, string email, string contactNumber,
+            string password, string specialization, string licenseNumber, int clinicId)
+        {
+            email = AuthHelper.NormalizeEmail(email);
+            licenseNumber = (licenseNumber ?? "").Trim();
+
+            var error = AuthHelper.ValidatePassword(password, password);
+            if (error == null && await _db.Users.AnyAsync(u => u.Email == email))
+                error = "That email is already registered.";
+            if (error == null && !await _db.Clinics.AnyAsync(c =>
+                    c.Id == clinicId && c.ApplicationStatus == ClinicApplicationStatus.Approved))
+                error = "Please select an approved clinic.";
+            if (error == null && await _db.Doctors.AnyAsync(d => d.LicenseNumber == licenseNumber))
+                error = "That license number is already registered.";
+
+            var user = new AppUser { Email = email, Role = UserRole.Doctor };
+            user.PasswordHash = AuthHelper.HashPassword(user, password ?? "");
+            var doctor = new Doctor
+            {
+                FullName = (fullName ?? "").Trim(),
+                Specialization = (specialization ?? "").Trim(),
+                LicenseNumber = licenseNumber,
+                ContactNumber = (contactNumber ?? "").Trim(),
+                ClinicId = clinicId,
+                ApprovalStatus = DoctorApprovalStatus.Approved
+            };
+            user.Doctor = doctor;
+
+            error ??= AuthHelper.ValidateModel(user) ?? AuthHelper.ValidateModel(doctor);
+            if (error == null)
+            {
+                try
+                {
+                    _db.Users.Add(user);
+                    await _db.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    error = "Could not save the doctor. Some details may already be registered.";
+                }
+            }
+
+            if (error != null)
+            {
+                ViewBag.Mode = "Create";
+                ViewBag.Error = error;
+                ViewBag.D = doctor;
+                ViewBag.Email = email;
+                await LoadApprovedClinicsAsync();
+                return View("DoctorForm");
+            }
+
+            await LogAsync($"Added doctor profile: {doctor.FullName}", "Doctors", doctor.Id);
+            return Done("Doctor added. Share the temporary password with the doctor so they can sign in.", nameof(Doctors));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DoctorEdit(int id)
+        {
+            var d = await _db.Doctors.Include(x => x.User).Include(x => x.Clinic)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (d == null) return NotFound();
+
+            ViewBag.Mode = "Edit";
+            ViewBag.D = d;
+            ViewBag.Email = d.User.Email;
+            return View("DoctorForm");
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> DoctorEdit(int id, string fullName, string contactNumber,
+            string specialization, string licenseNumber)
+        {
+            var d = await _db.Doctors.Include(x => x.User).Include(x => x.Clinic)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (d == null) return NotFound();
+
+            d.FullName = (fullName ?? "").Trim();
+            d.Specialization = (specialization ?? "").Trim();
+            d.LicenseNumber = (licenseNumber ?? "").Trim();
+            d.ContactNumber = (contactNumber ?? "").Trim();
+
+            var error = AuthHelper.ValidateModel(d);
+            if (error == null && await _db.Doctors.AnyAsync(x => x.LicenseNumber == d.LicenseNumber && x.Id != id))
+                error = "That license number is already registered.";
+            if (error == null)
+            {
+                try
+                {
+                    await _db.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    error = "Could not save the doctor. The license number may already be registered.";
+                }
+            }
+
+            if (error != null)
+            {
+                ViewBag.Mode = "Edit";
+                ViewBag.Error = error;
+                ViewBag.D = d;
+                ViewBag.Email = d.User.Email;
+                return View("DoctorForm");
+            }
+
+            await LogAsync($"Updated doctor profile: {d.FullName}", "Doctors", d.Id);
+            return Done("Doctor profile updated.", nameof(Doctors));
+        }
+
+        // ---------------- Doctor availability schedules (SRS DOC-3) ----------------
+
+        public async Task<IActionResult> Schedule(int id)
+        {
+            var d = await _db.Doctors.Include(x => x.Schedules).FirstOrDefaultAsync(x => x.Id == id);
+            if (d == null) return NotFound();
+            ViewBag.Doctor = d;
+            ViewBag.SlotMinutes = SlotMinutes;
+            return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddSchedule(int doctorId, string day, TimeOnly startTime, TimeOnly endTime)
+        {
+            var d = await _db.Doctors.Include(x => x.Schedules).FirstOrDefaultAsync(x => x.Id == doctorId);
+            if (d == null) return NotFound();
+
+            if (!Enum.TryParse<DayOfWeek>(day, out var dow))
+                return Fail("Please choose a day.", nameof(Schedule), new { id = doctorId });
+            if (startTime >= endTime)
+                return Fail("The start time must be earlier than the end time.", nameof(Schedule), new { id = doctorId });
+            if (d.Schedules.Any(s => s.DayOfWeek == dow && startTime < s.EndTime && endTime > s.StartTime))
+                return Fail("That time overlaps an existing schedule on the same day.", nameof(Schedule), new { id = doctorId });
+
+            var slot = new DoctorSchedule { DoctorId = d.Id, DayOfWeek = dow, StartTime = startTime, EndTime = endTime };
+            _db.DoctorSchedules.Add(slot);
+            await _db.SaveChangesAsync();
+            await LogAsync($"Added schedule for {d.FullName}: {dow} {startTime:HH:mm}-{endTime:HH:mm}", "DoctorSchedules", slot.Id);
+            return Done("Schedule added.", nameof(Schedule), new { id = doctorId });
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteSchedule(int id)
+        {
+            var s = await _db.DoctorSchedules.Include(x => x.Doctor).FirstOrDefaultAsync(x => x.Id == id);
+            if (s == null) return NotFound();
+
+            var doctorId = s.DoctorId;
+            _db.DoctorSchedules.Remove(s);
+            await _db.SaveChangesAsync();
+            await LogAsync($"Removed a schedule of {s.Doctor.FullName}", "DoctorSchedules", id);
+            return Done("Schedule removed.", nameof(Schedule), new { id = doctorId });
+        }
+
+        // ---------------- Read-only lists ----------------
 
         public async Task<IActionResult> Patients(string? q)
         {

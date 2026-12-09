@@ -22,6 +22,16 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
             => Hasher.VerifyHashedPassword(user, user.PasswordHash, password)
                != PasswordVerificationResult.Failed;
 
+        // Random temporary password for admin resets (SRS ADM-4); 12 chars, no look-alike characters
+        public static string GenerateTemporaryPassword(int length = 12)
+        {
+            const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+            var sb = new StringBuilder(length);
+            for (int i = 0; i < length; i++)
+                sb.Append(chars[RandomNumberGenerator.GetInt32(chars.Length)]);
+            return sb.ToString();
+        }
+
         public static string? ValidatePassword(string? password, string? confirmPassword)
         {
             if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
@@ -74,6 +84,8 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
                 new(ClaimTypes.Name, GetDisplayName(user)),
                 new(ClaimTypes.Role, user.Role.ToString())
             };
+            if (user.MustChangePassword)
+                claims.Add(new Claim("MustChangePassword", "true"));
             return new ClaimsPrincipal(
                 new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
         }

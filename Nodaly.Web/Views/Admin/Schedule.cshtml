@@ -1,0 +1,78 @@
+﻿@{
+    ViewData["Title"] = "Doctor Schedule";
+    ViewData["Nav"] = "Doctors";
+    var d = (Doctor)ViewBag.Doctor;
+    int slotMinutes = ViewBag.SlotMinutes;
+    var items = d.Schedules.OrderBy(s => s.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)s.DayOfWeek).ThenBy(s => s.StartTime).ToList();
+}
+
+<div class="page-head">
+    <div>
+        <h1>@d.FullName</h1>
+        <p>@d.Specialization · weekly availability. Patients book @slotMinutes-minute slots inside these windows.</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Doctors">Back to doctors</a>
+</div>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head"><h2>Current availability</h2></div>
+        @if (items.Count == 0)
+        {
+            <div class="empty">No availability set. Patients cannot book this doctor yet.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Day</th><th>From</th><th>To</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var s in items)
+                        {
+                            <tr>
+                                <td>@s.DayOfWeek</td>
+                                <td>@UiHelper.Time(s.StartTime)</td>
+                                <td>@UiHelper.Time(s.EndTime)</td>
+                                <td>
+                                    <form asp-action="DeleteSchedule" asp-route-id="@s.Id" method="post" onsubmit="return confirm('Remove this availability?');">
+                                        <button class="btn btn-sm btn-danger">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Add availability</h2></div>
+        <div class="panel-body">
+            <form asp-action="AddSchedule" method="post">
+                <input type="hidden" name="doctorId" value="@d.Id" />
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="day">Day</label>
+                        <select id="day" name="day" class="select" required>
+                            <option value="">Select day</option>
+                            @foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday })
+                            {
+                                <option value="@day">@day</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="startTime">Start time</label>
+                        <input id="startTime" type="time" name="startTime" class="input" required />
+                    </div>
+                    <div class="field">
+                        <label for="endTime">End time</label>
+                        <input id="endTime" type="time" name="endTime" class="input" required />
+                    </div>
+                </div>
+                <div class="form-actions"><button class="btn" type="submit">Add</button></div>
+            </form>
+        </div>
+    </section>
+</div>

@@ -82,6 +82,13 @@
                 </div>
             }
 
+            @if (TempData["Error"] != null)
+            {
+                <div class="auth-alert" role="alert">
+                    @TempData["Error"]
+                </div>
+            }
+
             @if (ViewBag.Error != null)
             {
                 <div class="auth-alert" role="alert">

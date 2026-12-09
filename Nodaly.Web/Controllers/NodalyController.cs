@@ -151,6 +151,56 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         }
 
         // =========================================================
+        // FORCED PASSWORD CHANGE AFTER ADMIN RESET (SRS ADM-4)
+        // =========================================================
+
+        [Authorize, HttpGet]
+        public IActionResult ChangePassword()
+        {
+            if (!User.HasClaim("MustChangePassword", "true")) return ToDashboard();
+            return View();
+        }
+
+        [Authorize, HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(string newPassword, string confirmPassword)
+        {
+            if (!User.HasClaim("MustChangePassword", "true")) return ToDashboard();
+
+            var error = AuthHelper.ValidatePassword(newPassword, confirmPassword);
+            if (error != null)
+            {
+                ViewBag.Error = error;
+                return View();
+            }
+
+            var user = await _db.Users
+                .Include(u => u.Admin).Include(u => u.Clinic)
+                .Include(u => u.Doctor).Include(u => u.Patient)
+                .FirstOrDefaultAsync(u => u.Id == UserId);
+            if (user == null) return RedirectToAction(nameof(SignInView));
+
+            user.PasswordHash = AuthHelper.HashPassword(user, newPassword);
+            user.MustChangePassword = false;
+            await _db.SaveChangesAsync();
+            await LogAsync("Changed temporary password", "Users", user.Id, user.Id);
+
+            // Re-issue the cookie without the MustChangePassword claim, keeping the same session settings
+            var auth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                AuthHelper.BuildPrincipal(user),
+                auth.Properties ?? new AuthenticationProperties());
+
+            TempData["Success"] = "Your password was changed.";
+            return ToDashboard();
+        }
+
+        private IActionResult ToDashboard() =>
+            Enum.TryParse<UserRole>(User.FindFirstValue(ClaimTypes.Role), out var role)
+                ? RedirectToAction(AuthHelper.GetDashboardAction(role))
+                : RedirectToAction(nameof(SignInView));
+
+        // =========================================================
         // SIGN UP - STEP 1 (role dropdown)
         // =========================================================
 

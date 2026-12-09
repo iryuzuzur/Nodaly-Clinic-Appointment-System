@@ -2,10 +2,12 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Nodaly_Clinic_Appointment_System.Data;
 using Nodaly_Clinic_Appointment_System.Models.Nodaly;
+using Nodaly_Clinic_Appointment_System.Helpers;
 
 namespace Nodaly_Clinic_Appointment_System.Controllers
 {
     // Shared plumbing for every controller: current user id, activity log, flash messages
+    [SessionGuard]
     public abstract class AppController : Controller
     {
         protected readonly ApplicationDBContext _db;

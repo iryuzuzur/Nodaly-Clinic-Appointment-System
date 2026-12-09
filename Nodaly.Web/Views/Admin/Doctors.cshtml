@@ -8,6 +8,7 @@
         <h1>Doctors</h1>
         <p>Doctor profiles across all clinics. Deactivating a doctor keeps their past records.</p>
     </div>
+    <a class="btn" asp-action="DoctorCreate">Add doctor</a>
 </div>
 
 <section class="panel">
@@ -31,11 +32,15 @@
                             <td><span class="@UiHelper.Badge(d.ApprovalStatus)">@d.ApprovalStatus</span></td>
                             <td><span class="@(d.User.IsActive ? "badge badge-ok" : "badge badge-off")">@(d.User.IsActive ? "Active" : "Inactive")</span></td>
                             <td>
-                                <form asp-action="ToggleActive" asp-route-id="@d.UserId" method="post"
-                                      onsubmit="return confirm('@(d.User.IsActive ? "Deactivate" : "Activate") this doctor?');">
-                                    <input type="hidden" name="returnTo" value="Doctors" />
-                                    <button class="btn btn-sm @(d.User.IsActive ? "btn-danger" : "")">@(d.User.IsActive ? "Deactivate" : "Activate")</button>
-                                </form>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap">
+                                    <a class="btn btn-sm btn-outline" asp-action="DoctorEdit" asp-route-id="@d.Id">Edit</a>
+                                    <a class="btn btn-sm btn-outline" asp-action="Schedule" asp-route-id="@d.Id">Schedule (@d.Schedules.Count)</a>
+                                    <form asp-action="ToggleActive" asp-route-id="@d.UserId" method="post"
+                                          onsubmit="return confirm('@(d.User.IsActive ? "Deactivate" : "Activate") this doctor?');">
+                                        <input type="hidden" name="returnTo" value="Doctors" />
+                                        <button class="btn btn-sm @(d.User.IsActive ? "btn-danger" : "")">@(d.User.IsActive ? "Deactivate" : "Activate")</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     }

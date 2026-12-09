@@ -9,7 +9,7 @@
 <div class="page-head">
     <div>
         <h1>User accounts</h1>
-        <p>Activate or deactivate accounts. Deactivated users cannot sign in, and their records are kept.</p>
+        <p>Edit, activate, deactivate, or reset the password of an account. Deactivated users cannot sign in, and their records are kept.</p>
     </div>
 </div>
 
@@ -50,12 +50,23 @@
                                 {
                                     <span class="badge badge-warn">Locked</span>
                                 }
+                                @if (u.MustChangePassword)
+                                {
+                                    <span class="badge badge-warn">Must change password</span>
+                                }
                             </td>
                             <td>
-                                <form asp-action="ToggleActive" asp-route-id="@u.Id" method="post"
-                                      onsubmit="return confirm('@(u.IsActive ? "Deactivate" : "Activate") this account?');">
-                                    <button class="btn btn-sm @(u.IsActive ? "btn-danger" : "")">@(u.IsActive ? "Deactivate" : "Activate")</button>
-                                </form>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap">
+                                    <a class="btn btn-sm btn-outline" asp-action="UserEdit" asp-route-id="@u.Id">Edit</a>
+                                    <form asp-action="ResetPassword" asp-route-id="@u.Id" method="post"
+                                          onsubmit="return confirm('Reset the password for this account? The user must change the temporary password at the next sign-in.');">
+                                        <button class="btn btn-sm btn-outline">Reset password</button>
+                                    </form>
+                                    <form asp-action="ToggleActive" asp-route-id="@u.Id" method="post"
+                                          onsubmit="return confirm('@(u.IsActive ? "Deactivate" : "Activate") this account?');">
+                                        <button class="btn btn-sm @(u.IsActive ? "btn-danger" : "")">@(u.IsActive ? "Deactivate" : "Activate")</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     }

@@ -29,6 +29,8 @@ namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
         public int FailedLoginAttempts { get; set; }
         public DateTime? LockoutEnd { get; set; }
 
+        // Set when an admin resets the password (SRS ADM-4); cleared once the user picks a new one
+        public bool MustChangePassword { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         // One profile per user, depending on Role
