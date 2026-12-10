@@ -1,8 +1,9 @@
-using System;
-using System.Threading.Tasks;
 using Microsoft.Playwright;
 using Nodaly.AutomatedTests.Models;
 using Nodaly.AutomatedTests.Pages;
+using System;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Nodaly.AutomatedTests.Interactions;
 
@@ -58,5 +59,20 @@ public sealed class ClinicBookingInteractions : BookingPickerInteractions
     {
         await Picker.BookAppointmentButton.ClickAsync();
         return await WaitForFlashAsync();
+    }
+
+    // ClinicBookingInteractions
+    public async Task<bool> IsPatientListedAsync(string fullName) =>
+        await Picker.PatientOption(fullName).CountAsync() > 0;
+
+    /// <returns>null when found, otherwise the error text ("No active patient has that ID or email.").</returns>
+    public async Task<string?> TryFindPatientByEmailAsync(string email)
+    {
+        await _view.FindPatientInput.FillAsync(email);
+        await _view.FindPatientButton.ClickAsync();
+        await Page.WaitForURLAsync(new Regex("find="));   // avoids the heading race in FindPatientByEmailAsync
+        return await Shell.ErrorFlash.CountAsync() > 0
+            ? (await Shell.ErrorFlash.First.TextContentAsync())?.Trim()
+            : null;
     }
 }

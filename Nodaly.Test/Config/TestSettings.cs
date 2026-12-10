@@ -25,6 +25,10 @@ public static class TestSettings
     // "Clinic A" – approved clinic account from SQL/dbsetup.md, section 4.2.
     public static Account ClinicA => new(Get("ClinicAEmail", "NODALY_CLINIC_A_EMAIL", "clinic1@test.com"), TestPassword);
 
+    // Seeded accounts from SQL/dbsetup.md section 4.2.
+    public static Account DoctorAAccount => new(Get("DoctorAEmail", "NODALY_DOCTOR_A_EMAIL", "doctor1@test.com"), TestPassword);
+    public static Account AdminAccount => new(Get("AdminEmail", "NODALY_ADMIN_EMAIL", "admin1@test.com"), TestPassword);
+
     // Clinic name as displayed by the app (dbsetup.md, 12.2).
     public static string ClinicAName => Get("ClinicAName", "NODALY_CLINIC_A_NAME", "Nodaly Approved Clinic");
 
