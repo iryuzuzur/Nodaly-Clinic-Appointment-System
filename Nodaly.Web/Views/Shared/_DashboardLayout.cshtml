@@ -1,41 +1,7 @@
 @using System.Security.Claims
 @{
     var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
-    var act = (string)ViewContext.RouteData.Values["action"]!;
-    var active = (string?)ViewData["Nav"] ?? act;
-    var fullName = User.Identity?.Name ?? "";
-    var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
-
-    (string Action, string Label)[] nav = role switch
-    {
-        "Admin" => new[] { ("Dashboard", "Dashboard"), ("Clinics", "Clinic Applications"), ("Users", "User Accounts"),
-                           ("Doctors", "Doctors"), ("Patients", "Patients"), ("Appointments", "Appointments"),
-                           ("ActivityLog", "Activity Log") },
-        "Clinic" => new[] { ("Dashboard", "Dashboard"), ("Requests", "Appointment Requests"), ("Book", "Book Walk-in"),
-                            ("Patients", "Patients"), ("Doctors", "Doctors & Schedules") },
-        "Doctor" => new[] { ("Dashboard", "Dashboard"), ("Appointments", "My Appointments"), ("Schedule", "My Schedule") },
-        "Patient" => new[] { ("Dashboard", "Dashboard"), ("RequestAppointment", "Request Appointment"),
-                             ("Appointments", "My Appointments"), ("Records", "My Records"), ("Profile", "My Profile") },
-        _ => Array.Empty<(string, string)>()
-    };
-
-    string Icon(string a) => a switch
-    {
-        "Dashboard" => "bi-grid-1x2",
-        "Clinics" => "bi-building",
-        "Users" => "bi-person-gear",
-        "Doctors" => "bi-person-badge",
-        "Patients" => "bi-people",
-        "Appointments" => "bi-calendar-check",
-        "ActivityLog" => "bi-clock-history",
-        "Requests" => "bi-inbox",
-        "Book" => "bi-calendar-plus",
-        "Schedule" => "bi-calendar-week",
-        "RequestAppointment" => "bi-calendar-plus",
-        "Records" => "bi-file-earmark-medical",
-        "Profile" => "bi-person-circle",
-        _ => "bi-circle"
-    };
+    var activeNav = ViewData["Nav"] as string;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -52,12 +18,7 @@
             <a class="rail-logo" asp-controller="@role" asp-action="Dashboard" title="Nodaly">
                 <img src="~/images/logo.png" alt="Nodaly" />
             </a>
-            <nav class="rail-nav" aria-label="Shortcuts">
-                @foreach (var item in nav)
-                {
-                    <a class="rail-item @(active == item.Action ? "active" : "")" asp-controller="@role" asp-action="@item.Action" title="@item.Label"><i class="bi @Icon(item.Action)" aria-hidden="true"></i><span class="visually-hidden">@item.Label</span></a>
-                }
-            </nav>
+            @await Component.InvokeAsync("DashboardNav", new { part = "rail", activeOverride = activeNav })
             <form class="rail-logout" asp-controller="Nodaly" asp-action="Logout" method="post">
                 <button type="submit" class="rail-link" title="Log out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="visually-hidden">Log out</span></button>
             </form>
@@ -65,22 +26,10 @@
 
         <div class="workspace">
             <header class="topbar">
-                <nav class="side-nav" aria-label="Main">
-                    @foreach (var item in nav)
-                    {
-                        <a class="@(active == item.Action ? "active" : "")"
-                           asp-controller="@role" asp-action="@item.Action"><i class="bi @Icon(item.Action)" aria-hidden="true"></i><span>@item.Label</span></a>
-                    }
-                </nav>
+                @await Component.InvokeAsync("DashboardNav", new { part = "top", activeOverride = activeNav })
 
                 <div class="top-right">
-                    <div class="side-user">
-                        <span class="avatar" aria-hidden="true">@initials</span>
-                        <div class="who">
-                            <strong>@User.Identity?.Name</strong>
-                            <small>@role workspace &middot; @User.FindFirstValue(ClaimTypes.Email)</small>
-                        </div>
-                    </div>
+                    @await Component.InvokeAsync("DashboardNav", new { part = "user", activeOverride = activeNav })
                 </div>
             </header>
 
