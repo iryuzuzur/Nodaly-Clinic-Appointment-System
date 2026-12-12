@@ -43,7 +43,7 @@ USE clinic_db;
 
 ### 3.2 Users
 
-Stores login credentials and account information for all system roles.
+Stores login credentials and account information for all system roles. `FailedLoginAttempts` and `LockoutEnd` support the sign-in lockout. `MustChangePassword` is set to 1 when an admin resets a password, and the user must choose a new one at the next sign-in.
 
 ```sql
 CREATE TABLE Users (
@@ -52,13 +52,21 @@ CREATE TABLE Users (
     PasswordHash VARCHAR(255) NOT NULL,
     Role ENUM('Admin', 'Clinic', 'Doctor', 'Patient') NOT NULL,
     IsActive TINYINT(1) NOT NULL DEFAULT 1,
+    CreatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     FailedLoginAttempts INT NOT NULL DEFAULT 0,
     LockoutEnd DATETIME(6) NULL,
-    CreatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    MustChangePassword TINYINT(1) NOT NULL DEFAULT 0,
 
     PRIMARY KEY (Id),
     UNIQUE KEY UQ_Users_Email (Email)
 );
+```
+
+**Upgrading an existing database.** If `Users` was created before this column existed, run this once instead of recreating the table:
+
+```sql
+ALTER TABLE Users
+    ADD COLUMN MustChangePassword TINYINT(1) NOT NULL DEFAULT 0;
 ```
 
 ### 3.3 Admins
