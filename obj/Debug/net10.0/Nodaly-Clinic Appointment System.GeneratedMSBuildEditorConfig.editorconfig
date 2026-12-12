@@ -1,0 +1,100 @@
+is_global = true
+build_property.TargetFramework = net10.0
+build_property.TargetFramework = net10.0
+build_property.TargetPlatformMinVersion = 
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.UsingMicrosoftNETSdkWeb = true
+build_property.ProjectTypeGuids = 
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v10.0
+build_property.EntryPointFilePath = 
+build_property.RootNamespace = Nodaly_Clinic_Appointment_System
+build_property.RootNamespace = Nodaly_Clinic_Appointment_System
+build_property.ProjectDir = C:\Users\Richel\source\repos\Nodaly-Clinic-Appointment-System\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.RazorLangVersion = 10.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = C:\Users\Richel\source\repos\Nodaly-Clinic-Appointment-System
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 10.0
+build_property.EnableCodeStyleSeverity = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Home/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Home/Privacy.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxQcml2YWN5LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/Dashboards/AdminDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XERhc2hib2FyZHNcQWRtaW5EYXNoYm9hcmQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/Dashboards/ClinicDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XERhc2hib2FyZHNcQ2xpbmljRGFzaGJvYXJkLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/Dashboards/DoctorDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XERhc2hib2FyZHNcRG9jdG9yRGFzaGJvYXJkLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/Dashboards/PatientDashboard.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XERhc2hib2FyZHNcUGF0aWVudERhc2hib2FyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/SignInView.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XFNpZ25JblZpZXcuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/SignUp Forms/SignUpAdmin.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XFNpZ25VcCBGb3Jtc1xTaWduVXBBZG1pbi5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/SignUp Forms/SignUpClinic.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XFNpZ25VcCBGb3Jtc1xTaWduVXBDbGluaWMuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/SignUp Forms/SignUpDoctorView.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XFNpZ25VcCBGb3Jtc1xTaWduVXBEb2N0b3JWaWV3LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/SignUp Forms/SignUpPatientView.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XFNpZ25VcCBGb3Jtc1xTaWduVXBQYXRpZW50Vmlldy5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Nodaly/SignUp Forms/SignUpView.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTm9kYWx5XFNpZ25VcCBGb3Jtc1xTaWduVXBWaWV3LmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Shared/Error.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXEVycm9yLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Shared/_ValidationScriptsPartial.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/_ViewImports.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/_ViewStart.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Richel/source/repos/Nodaly-Clinic-Appointment-System/Views/Shared/_Layout.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = b-gmqbodxanm
