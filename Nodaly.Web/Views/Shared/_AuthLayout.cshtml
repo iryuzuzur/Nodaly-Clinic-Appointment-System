@@ -6,18 +6,52 @@
 
     <title>@ViewData["Title"] - Nodaly</title>
 
-    <link rel="stylesheet"
-          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-
-    <link rel="stylesheet"
-          href="~/css/auth.css"
-          asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
 </head>
 <body class="auth-body">
 
-    <main role="main">
-        @RenderBody()
-    </main>
+    <div class="auth-frame">
+
+        <header class="auth-topbar">
+            <a class="auth-topbrand" href="~/">
+                <img src="~/images/logo.png" alt="Nodaly" />
+                <strong>Nodaly</strong>
+                <span>/ CLINIC APPOINTMENTS</span>
+            </a>
+            <nav class="auth-topnav" aria-label="Account access">
+                <a class="pill" href="~/about.html"><i class="bi bi-info-circle" aria-hidden="true"></i> About us</a>
+                <a class="pill" asp-controller="Nodaly" asp-action="SignIn"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign in</a>
+                <a class="pill pill-primary" asp-controller="Nodaly" asp-action="SignUp"><i class="bi bi-person-plus" aria-hidden="true"></i> Register</a>
+            </nav>
+        </header>
+
+        <div class="auth-stage">
+
+            <section class="auth-hero" aria-label="About Nodaly">
+                <p class="hero-eyebrow">NODALY / CLINIC WORKSPACE</p>
+                <h2 class="hero-title">Clinic appointments, organized.</h2>
+                <p class="hero-text">One place for clinic appointments, doctor schedules, and patient records.</p>
+
+                <div class="hero-card">
+                    <h3>Appointment tracking</h3>
+                    <p>Every visit has a clear status.</p>
+                    <ul>
+                        <li><span class="date">09 DEC</span><span class="txt">Clinic has confirmed the visit</span><span class="badge badge-ok">Approved</span></li>
+                        <li><span class="date">10 DEC</span><span class="txt">Waiting for clinic review</span><span class="badge badge-warn">Pending</span></li>
+                        <li><span class="date">11 DEC</span><span class="txt">Consultation record saved</span><span class="badge badge-info">Completed</span></li>
+                    </ul>
+                </div>
+                <p class="hero-foot">FOR PATIENTS, DOCTORS, CLINICS &amp; ADMINISTRATORS</p>
+            </section>
+
+            <div class="auth-right" role="main">
+                @RenderBody()
+            </div>
+
+        </div>
+    </div>
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 

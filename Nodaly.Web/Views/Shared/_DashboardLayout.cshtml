@@ -3,6 +3,8 @@
     var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
     var act = (string)ViewContext.RouteData.Values["action"]!;
     var active = (string?)ViewData["Nav"] ?? act;
+    var fullName = User.Identity?.Name ?? "";
+    var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
 
     (string Action, string Label)[] nav = role switch
     {
@@ -16,6 +18,24 @@
                              ("Appointments", "My Appointments"), ("Records", "My Records"), ("Profile", "My Profile") },
         _ => Array.Empty<(string, string)>()
     };
+
+    string Icon(string a) => a switch
+    {
+        "Dashboard" => "bi-grid-1x2",
+        "Clinics" => "bi-building",
+        "Users" => "bi-person-gear",
+        "Doctors" => "bi-person-badge",
+        "Patients" => "bi-people",
+        "Appointments" => "bi-calendar-check",
+        "ActivityLog" => "bi-clock-history",
+        "Requests" => "bi-inbox",
+        "Book" => "bi-calendar-plus",
+        "Schedule" => "bi-calendar-week",
+        "RequestAppointment" => "bi-calendar-plus",
+        "Records" => "bi-file-earmark-medical",
+        "Profile" => "bi-person-circle",
+        _ => "bi-circle"
+    };
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -23,45 +43,56 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Nodaly</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
 </head>
 <body class="dash-body">
     <div class="shell">
-        <aside class="sidebar">
-            <div class="side-brand">
+        <aside class="rail" aria-label="Nodaly">
+            <a class="rail-logo" asp-controller="@role" asp-action="Dashboard" title="Nodaly">
                 <img src="~/images/logo.png" alt="Nodaly" />
-                <span>Nodaly</span>
-            </div>
-            <div class="side-role">@role</div>
-
-            <nav class="side-nav">
-                @foreach (var item in nav)
-                {
-                    <a class="@(active == item.Action ? "active" : "")"
-                       asp-controller="@role" asp-action="@item.Action">@item.Label</a>
-                }
-            </nav>
-
-            <div class="side-user">
-                <strong>@User.Identity?.Name</strong>
-                <small>@User.FindFirstValue(ClaimTypes.Email)</small>
-                <form asp-controller="Nodaly" asp-action="Logout" method="post">
-                    <button type="submit">Log out</button>
-                </form>
-            </div>
+            </a>
+            <a class="rail-link" href="~/about.html" title="About us"><i class="bi bi-info-circle" aria-hidden="true"></i><span class="visually-hidden">About us</span></a>
         </aside>
 
-        <main class="main">
-            @if (TempData["Success"] != null)
-            {
-                <div class="msg msg-ok" role="status">@TempData["Success"]</div>
-            }
-            @if (TempData["Error"] != null)
-            {
-                <div class="msg msg-err" role="alert">@TempData["Error"]</div>
-            }
-            @RenderBody()
-        </main>
+        <div class="workspace">
+            <header class="topbar">
+                <nav class="side-nav" aria-label="Main">
+                    @foreach (var item in nav)
+                    {
+                        <a class="@(active == item.Action ? "active" : "")"
+                           asp-controller="@role" asp-action="@item.Action"><i class="bi @Icon(item.Action)" aria-hidden="true"></i><span>@item.Label</span></a>
+                    }
+                </nav>
+
+                <div class="top-right">
+                    <a class="pill" href="~/about.html"><i class="bi bi-info-circle" aria-hidden="true"></i><span>About us</span></a>
+                    <div class="side-user">
+                        <span class="avatar" aria-hidden="true">@initials</span>
+                        <div class="who">
+                            <strong>@User.Identity?.Name</strong>
+                            <small>@role workspace &middot; @User.FindFirstValue(ClaimTypes.Email)</small>
+                        </div>
+                        <form asp-controller="Nodaly" asp-action="Logout" method="post">
+                            <button type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log out</button>
+                        </form>
+                    </div>
+                </div>
+            </header>
+
+            <main class="main">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="msg msg-ok" role="status">@TempData["Success"]</div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="msg msg-err" role="alert">@TempData["Error"]</div>
+                }
+                @RenderBody()
+                <p class="ws-foot">NODALY / @role.ToUpper() WORKSPACE</p>
+            </main>
+        </div>
     </div>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

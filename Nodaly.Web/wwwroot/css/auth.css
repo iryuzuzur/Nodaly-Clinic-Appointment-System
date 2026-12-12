@@ -1,972 +1,164 @@
-
 /* =========================================
-   NODALY - AUTHENTICATION DESIGN
+   NODALY - AUTHENTICATION DESIGN (final UI)
+   The shared layout (_AuthLayout) draws the top bar and the left "Clinic appointments, organized." panel.
+   Each page only supplies the right-hand form; the old per-page navy brand panel is hidden here.
 ========================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap');
-
-/* =========================================
-   BRAND COLORS
-========================================= */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-    --nodaly-navy: #0C1D32;
-    --nodaly-blue: #007AAD;
-    --nodaly-light-blue: #EAF5FA;
-    --nodaly-white: #FFFBFC;
-    --nodaly-text: #17283D;
-    --nodaly-muted: #718096;
-    --nodaly-border: #D9E2E9;
+    --bg-1: #E9ECF1; --bg-2: #D8DDE5;
+    --surface: #F3F4F7; --card: #FFFFFF; --line: #E4E8EE;
+    --ink: #151B28; --muted: #6B7483;
+    --primary: #1B6AE4; --primary-dark: #1757BD; --primary-soft: #E3EDFD;
+    --ok: #17703A; --ok-bg: #DDF5E6; --warn: #8A5A00; --warn-bg: #FFF0BD;
+    --done: #5B35A8; --done-bg: #EBE0FC; --bad: #A3123F; --bad-bg: #FDE1E8;
+    --radius: 20px;
+    --shadow: 0 1px 2px rgba(21,27,40,.05), 0 8px 22px rgba(21,27,40,.06);
 }
 
-/* =========================================
-   GLOBAL RESET
-========================================= */
-
-* {
-    box-sizing: border-box;
-}
-
-html,
-body {
-    width: 100%;
-    min-height: 100%;
-    margin: 0;
-}
+* { box-sizing: border-box; }
 
 body.auth-body {
-    min-height: 100vh;
-    background: var(--nodaly-white);
-    color: var(--nodaly-text);
-    font-family: "Open Sans", Arial, sans-serif;
+    margin: 0; min-height: 100vh;
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-2)) fixed;
+    color: var(--ink);
+    font-family: "Inter", "Segoe UI", Arial, sans-serif;
+    font-size: 14px; line-height: 1.5;
 }
+body.auth-body h1, body.auth-body h2, body.auth-body h3 { font-family: "Inter", "Segoe UI", Arial, sans-serif; color: var(--ink); letter-spacing: -0.02em; }
+body.auth-body a { color: var(--primary); text-decoration: none; }
+body.auth-body a:hover { text-decoration: underline; }
 
-.auth-body main {
-    width: 100%;
-    min-height: 100vh;
+/* ---------- Frame + top bar ---------- */
+
+.auth-frame { min-height: 100vh; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+
+.auth-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow);
 }
+.auth-topbrand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink) !important; }
+.auth-topbrand:hover { text-decoration: none !important; }
+.auth-topbrand img { width: 30px; height: 30px; object-fit: contain; }
+.auth-topbrand strong { font-size: 17px; font-weight: 700; }
+.auth-topbrand span { color: var(--muted); font-size: 10.5px; letter-spacing: .08em; }
 
-/* =========================================
-   MAIN AUTHENTICATION LAYOUT
-========================================= */
-
-.auth-container {
-    display: grid;
-    grid-template-columns: 40% 60%;
-    width: 100%;
-    min-height: 100vh;
-    overflow: hidden;
+.auth-topnav { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px;
+    background: #fff; border: 1px solid var(--line); color: var(--ink) !important; font-size: 13px; font-weight: 500;
 }
+.pill:hover { text-decoration: none !important; border-color: var(--primary); }
+.pill-primary { background: var(--primary); border-color: var(--primary); color: #fff !important; font-weight: 600; }
+.pill-primary:hover { background: var(--primary-dark); }
 
-/* =========================================
-   LEFT BRANDING PANEL
-========================================= */
+/* ---------- Stage: hero (left) + form (right) ---------- */
 
-.auth-brand-panel {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-width: 0;
-    min-height: 100vh;
-    padding: 40px 40px 29px;
-    overflow: hidden;
-    background: var(--nodaly-navy);
-    color: #FFFFFF;
-    isolation: isolate;
+.auth-stage { flex: 1; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+
+.auth-hero {
+    min-height: calc(100vh - 110px); padding: 40px 36px;
+    background: linear-gradient(180deg, #F4F7FD 0%, #E4EDFB 55%, #D3E3FA 100%);
+    border: 1px solid #DCE5F3; border-radius: 24px; box-shadow: var(--shadow);
 }
+.hero-eyebrow { margin: 0 0 18px; color: var(--primary); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; }
+.hero-title { margin: 0 0 18px; font-size: clamp(34px, 4.2vw, 56px); line-height: 1.1; font-weight: 500; letter-spacing: -0.03em; max-width: 12ch; }
+.hero-text { margin: 0 0 28px; color: #4B5565; font-size: 15px; max-width: 44ch; }
+.hero-card { max-width: 520px; padding: 22px; background: rgba(255,255,255,.85); border-radius: 22px; box-shadow: var(--shadow); }
+.hero-card h3 { margin: 0 0 2px; font-size: 17px; font-weight: 600; }
+.hero-card p { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+.hero-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hero-card li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 9px 12px; background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(21,27,40,.05); font-size: 13px; }
+.hero-card .date { padding: 3px 8px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-dark); font-size: 10.5px; font-weight: 600; }
+.hero-foot { margin: 18px 4px 0; color: #5A6372; font-size: 10.5px; letter-spacing: .08em; }
 
-/* BRAND LOGO */
+.badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #E7EAEF; color: #596273; }
+.badge-ok { background: var(--ok-bg); color: var(--ok); }
+.badge-warn { background: var(--warn-bg); color: var(--warn); }
+.badge-info { background: var(--done-bg); color: var(--done); }
 
-.auth-brand {
-    position: relative;
-    z-index: 2;
+/* ---------- Right side: form card ---------- */
+
+.auth-right { min-width: 0; }
+
+/* old per-page navy panel + decoration are replaced by the shared hero */
+.auth-brand-panel, .auth-decoration { display: none !important; }
+.auth-container { display: block; min-height: 0; }
+
+.auth-form-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 28px; }
+.auth-form-content { width: 100%; max-width: none; margin: 0; }
+
+.auth-section-label, legend.auth-section-label {
+    display: block; width: auto; margin: 0 0 8px; padding: 0; float: none;
+    color: var(--primary); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
 }
+.auth-heading { margin: 0 0 6px; font-size: 30px; font-weight: 600; line-height: 1.15; }
+.auth-subheading { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
 
-.auth-logo {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
+fieldset { border: 0; padding: 0; margin: 0 0 6px; min-width: 0; }
 
-.auth-logo-image {
-    display: block;
-    width: 47px;
-    height: 47px;
-    object-fit: contain;
-}
-
-.auth-logo-name {
-    margin: 0;
-    color: #FFFFFF;
-    font-family: "Montserrat", Arial, sans-serif;
-    font-size: 27px;
-    font-weight: 700;
-    letter-spacing: -1px;
-}
-
-.auth-brand-caption {
-    margin: 12px 0 0;
-    color: rgba(255, 255, 255, 0.68);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1.8px;
-    line-height: 1.9;
-}
-
-/* BRAND MESSAGE */
-
-.auth-brand-content {
-    position: relative;
-    z-index: 2;
-    max-width: 540px;
-    margin: 48px 0;
-}
-
-.auth-eyebrow {
-    margin-bottom: 18px;
-    color: #55C1D8;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2.4px;
-}
-
-.auth-brand-title {
-    margin: 0 0 18px;
-    color: #FFFFFF;
-    font-family: "Montserrat", Arial, sans-serif;
-    font-size: clamp(25px, 2.6vw, 36px);
-    font-weight: 700;
-    line-height: 1.18;
-    letter-spacing: -1px;
-}
-
-.auth-brand-description {
-    max-width: 486px;
-    margin: 0;
-    color: rgba(255, 255, 255, 0.76);
-    font-size: 14px;
-    line-height: 1.7;
-}
-
-/* =========================================
-   LARGE DECORATIVE ZIGZAG
-========================================= */
-
-.auth-decoration {
-    position: absolute;
-    right: -65px;
-    bottom: 15px;
-    z-index: -1;
-    width: 115%;
-    max-width: none;
-    height: 234px;
-    opacity: 0.48;
-    pointer-events: none;
-    overflow: visible;
-}
-
-/* BRAND FOOTER */
-
-.auth-brand-footer {
-    position: relative;
-    z-index: 2;
-    color: rgba(255, 255, 255, 0.62);
-    font-size: 11px;
-    letter-spacing: 0.4px;
-}
-
-/* =========================================
-   RIGHT FORM PANEL
-========================================= */
-
-.auth-form-panel {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    min-height: 100vh;
-    padding: 32px clamp(29px, 5vw, 72px);
-    background: var(--nodaly-white);
-}
-
-.auth-form-content {
-    width: 100%;
-    max-width: 414px;
-    margin: auto;
-}
-
-/* FORM INTRODUCTION */
-
-.auth-section-label {
-    margin-bottom: 10px;
-    color: var(--nodaly-blue);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2.4px;
-}
-
-.auth-heading {
-    margin: 0 0 8px;
-    color: var(--nodaly-navy);
-    font-family: "Montserrat", Arial, sans-serif;
-    font-size: clamp(23px, 2.3vw, 29px);
-    font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: -0.8px;
-}
-
-.auth-subheading {
-    margin: 0 0 24px;
-    color: var(--nodaly-muted);
-    font-size: 13px;
-    line-height: 1.6;
-}
-
-/* =========================================
-   FORM FIELDS
-========================================= */
-
-.auth-field {
-    margin-bottom: 16px;
-}
-
-.auth-label {
-    display: block;
-    margin-bottom: 6px;
-    color: var(--nodaly-text);
-    font-size: 12px;
-    font-weight: 700;
-}
-
+.auth-field { margin-bottom: 14px; }
+.auth-label { display: block; margin-bottom: 5px; color: var(--ink); font-size: 12.5px; font-weight: 600; }
 .auth-input {
-    display: block;
-    width: 100%;
-    min-height: 40px;
-    padding: 10px 13px;
-    border: 1.5px solid var(--nodaly-border);
-    border-radius: 8px;
-    outline: none;
-    background: #FFFFFF;
-    color: var(--nodaly-text);
-    font-family: "Open Sans", Arial, sans-serif;
-    font-size: 13px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    display: block; width: 100%; min-height: 44px; padding: 10px 14px;
+    background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px;
+    font: inherit; font-size: 14px; outline: none; transition: border-color .15s, box-shadow .15s;
 }
+.auth-input::placeholder { color: #9AA2B0; }
+.auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(27,106,228,.14); }
+textarea.auth-input { min-height: 90px; resize: vertical; }
 
-.auth-input::placeholder {
-    color: #788696;
-    font-size: 13px;
-    opacity: 1;
+.auth-options { display: flex; align-items: center; margin: 2px 0 16px; color: var(--muted); font-size: 13px; }
+.auth-options label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+
+.auth-button, button.auth-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 46px; padding: 11px 22px; border: 0; border-radius: 999px;
+    background: var(--primary); color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background .15s;
 }
+.auth-button:hover { background: var(--primary-dark); }
 
-.auth-input:focus {
-    border-color: var(--nodaly-blue);
-    box-shadow: 0 0 0 3px rgba(0, 122, 173, 0.13);
+.auth-register, .auth-form-content > p:last-child { margin-top: 16px; color: var(--muted); font-size: 13px; }
+.auth-link { font-weight: 600; }
+.auth-note, .auth-role-note { margin: 10px 0 16px; padding: 10px 14px; background: var(--primary-soft); border-radius: 12px; color: #25406e; font-size: 12.5px; }
+
+.auth-alert, .alert.alert-danger {
+    margin: 0 0 16px; padding: 12px 16px; background: var(--bad-bg); border: 1px solid #F5C2CE; border-radius: 14px;
+    color: var(--bad); font-size: 13px; font-weight: 500;
 }
-
-/* =========================================
-   REMEMBER ME
-========================================= */
-
-.auth-options {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 4px 0 20px;
-    color: var(--nodaly-text);
-    font-size: 12px;
-}
-
-.auth-options label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-}
-
-.auth-options input[type="checkbox"] {
-    width: 14px;
-    height: 14px;
-    accent-color: var(--nodaly-blue);
-    cursor: pointer;
-}
-
-/* =========================================
-   LOGIN BUTTON
-========================================= */
-
-.auth-button {
-    display: block;
-    width: 100%;
-    min-height: 40px;
-    padding: 10px 14px;
-    border: none;
-    border-radius: 8px;
-    background: var(--nodaly-blue);
-    color: #FFFFFF;
-    font-family: "Open Sans", Arial, sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.auth-button:hover {
-    background: #00658F;
-}
-
-.auth-button:active {
-    transform: scale(0.99);
-}
-
-/* =========================================
-   REGISTRATION
-========================================= */
-
-.auth-register {
-    margin-top: 20px;
-    color: var(--nodaly-muted);
-    font-size: 12px;
-    line-height: 1.7;
-}
-
-.auth-link {
-    color: var(--nodaly-blue);
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.auth-link:hover {
-    color: var(--nodaly-navy);
-    text-decoration: underline;
-}
-
-.auth-note {
-    margin-top: 12px;
-    color: var(--nodaly-muted);
-    font-size: 11px;
-    line-height: 1.8;
-}
-
-/* =========================================
-   ERROR MESSAGE
-========================================= */
-
-.auth-alert {
-    margin-bottom: 16px;
-    padding: 11px 13px;
-    border: 1px solid #F0B8B8;
-    border-radius: 8px;
-    background: #FFF1F1;
-    color: #A52A2A;
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-/* =========================================
-   SUCCESS MESSAGE
-========================================= */
-
 .auth-success {
-    margin-bottom: 16px;
-    padding: 11px 13px;
-    border: 1px solid #B7DFC4;
-    border-radius: 8px;
-    background: #EEF9F1;
-    color: #1E6B3A;
-    font-size: 12px;
-    line-height: 1.6;
+    margin: 0 0 16px; padding: 12px 16px; background: var(--ok-bg); border: 1px solid #BFE7CF; border-radius: 14px;
+    color: var(--ok); font-size: 13px; font-weight: 500;
 }
 
-/* =========================================
-   TABLET RESPONSIVE
-========================================= */
+/* ---------- Patient registration (two-column form) ---------- */
 
-@media (max-width: 1100px) {
+.patient-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.patient-form-section { margin-bottom: 6px; }
+.patient-section-title { margin: 6px 0 10px; color: var(--primary); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.patient-form-group { margin-bottom: 14px; min-width: 0; }
+.patient-full-width, .patient-address { grid-column: 1 / -1; }
+.patient-navigation { margin-top: 12px; }
+.patient-navigation-links { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
 
-    .auth-container {
-        grid-template-columns: 38% 62%;
-    }
+/* ---------- Role selection (kept in case a view uses the card layout) ---------- */
 
-    .auth-brand-panel {
-    }
+.role-selection { display: grid; gap: 10px; margin-bottom: 16px; }
+.role-card { display: flex; gap: 12px; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+.role-card:hover { border-color: var(--primary); }
+.role-title { font-weight: 600; }
+.role-description { color: var(--muted); font-size: 12.5px; }
 
-    .auth-logo-image {
-    }
+/* ---------- Plain links under forms (Back etc.) ---------- */
 
-    .auth-logo-name {
-    }
+.auth-form-content form > a { display: inline-block; margin-left: 12px; font-size: 13px; font-weight: 600; }
 
-    .auth-brand-title {
-    }
+/* ---------- Responsive ---------- */
 
-    .auth-brand-description {
-    }
-
-    .auth-decoration {
-        right: -45px;
-        bottom: 20px;
-        width: 120%;
-        height: 194px;
-        opacity: 0.4;
-    }
-
-    .auth-form-panel {
-    }
-
-    .auth-form-content {
-        max-width: 414px;
-    }
-
-    .auth-heading {
-    }
-
-    .auth-subheading {
-    }
-
-    .auth-label {
-    }
-
-    .auth-input {
-    }
-
-    .auth-button {
-    }
-}
-
-/* =========================================
-   MOBILE RESPONSIVE
-========================================= */
-
-@media (max-width: 650px) {
-
-    .auth-container {
-        display: flex;
-        flex-direction: column;
-        min-height: 100vh;
-        overflow: visible;
-    }
-
-    .auth-brand-panel {
-        min-height: auto;
-        padding: 25px 7%;
-    }
-
-    .auth-logo-image {
-    }
-
-    .auth-logo-name {
-    }
-
-    .auth-brand-caption {
-    }
-
-    .auth-brand-content {
-    }
-
-    .auth-eyebrow {
-    }
-
-    .auth-brand-title {
-    }
-
-    .auth-brand-description {
-    }
-
-    .auth-brand-footer {
-    }
-
-    .auth-decoration {
-        right: -25px;
-        bottom: 10px;
-        width: 110%;
-        height: 122.4px;
-        opacity: 0.35;
-    }
-
-    .auth-form-panel {
-        min-height: auto;
-        padding: 29px 7% 36px;
-    }
-
-    .auth-form-content {
-        max-width: 100%;
-    }
-
-    .auth-section-label {
-    }
-
-    .auth-heading {
-    }
-
-    .auth-subheading {
-    }
-
-    .auth-field {
-    }
-
-    .auth-label {
-    }
-
-    .auth-input {
-    }
-
-    .auth-input::placeholder {
-    }
-
-    .auth-options {
-    }
-
-    .auth-options input[type="checkbox"] {
-    }
-
-    .auth-button {
-    }
-
-    .auth-register {
-    }
-
-    .auth-note {
-    }
-
-    .auth-alert {
-    }
-}
-
-/* SIGN UP ROLE SELECTION */
-
-.auth-role-note {
-    margin-top: 4px;
-    margin-bottom: 18px;
-    color: var(--nodaly-muted);
-    font-family: 'Open Sans', sans-serif;
-    font-size: 11px;
-    line-height: 1.7;
-}
-
-.auth-input:invalid {
-    color: var(--nodaly-muted);
-}
-
-.auth-input option {
-    color: var(--nodaly-text);
-    background: var(--nodaly-white);
-}
-
-/* =========================================
-   NODALY REGISTRATION ROLE SELECTION
-========================================= */
-
-.role-selection {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 8px;
-    margin-bottom: 16px;
-}
-
-.role-card {
-    display: block;
-    position: relative;
-    cursor: pointer;
-    margin: 0;
-}
-
-.role-card input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.role-card-content {
-    display: flex;
-    flex-direction: column;
-    min-height: 99px;
-    padding: 13px;
-    border: 1.5px solid var(--nodaly-border);
-    border-radius: 10px;
-    background: var(--nodaly-white);
-    transition: border-color 0.2s ease,
-                background 0.2s ease,
-                transform 0.2s ease;
-}
-
-.role-card:hover .role-card-content {
-    border-color: var(--nodaly-blue);
-    transform: translateY(-2px);
-}
-
-.role-card input:checked + .role-card-content {
-    border: 2px solid var(--nodaly-blue);
-    background: var(--nodaly-light-blue);
-}
-
-.role-card input:focus-visible + .role-card-content {
-    outline: 3px solid rgba(0, 122, 173, 0.25);
-    outline-offset: 3px;
-}
-
-.role-icon {
-    color: var(--nodaly-blue);
-    font-family: 'Montserrat', sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    margin-bottom: 8px;
-}
-
-.role-title {
-    color: var(--nodaly-navy);
-    font-family: 'Montserrat', sans-serif;
-    font-size: 14px;
-    font-weight: 700;
-    margin-bottom: 4px;
-}
-
-.role-description {
-    color: var(--nodaly-muted);
-    font-family: 'Open Sans', sans-serif;
-    font-size: 11px;
-    line-height: 1.6;
-}
-
-@media (max-width: 650px) {
-    .role-selection {
-        grid-template-columns: 1fr;
-
-    }
-
-    .role-card-content {
-
-    }
-}
-
-/* =========================================
-   PATIENT REGISTRATION PAGE
-========================================= */
-
-.patient-form-content {
-    width: 100%;
-    max-width: 576px;
-    margin: 0 auto;
-}
-
-.patient-form-content .auth-heading {
-    font-size: clamp(22px, 2.1vw, 27px);
-}
-
-.patient-form-content .auth-subheading {
-    font-size: 13px;
-    margin-bottom: 18px;
-}
-
-.patient-form-section {
-    margin-top: 18px;
-}
-
-.patient-section-title {
-    font-family: 'Montserrat', sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--nodaly-navy);
-    margin-bottom: 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--nodaly-border);
-}
-
-.patient-form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 14px;
-}
-
-.patient-full-width {
-    grid-column: 1 / -1;
-}
-
-.patient-form-content .auth-field {
-    margin-bottom: 0;
-}
-
-.patient-form-content .auth-label {
-    font-size: 12.5px;
-    margin-bottom: 5px;
-}
-
-.patient-form-content .auth-input {
-    width: 100%;
-    min-height: 36px;
-    padding: 8px 11px;
-    font-size: 13.5px;
-    border: 1px solid var(--nodaly-border);
-    border-radius: 8px;
-    background: #FFFFFF;
-    color: var(--nodaly-text);
-    box-sizing: border-box;
-}
-
-.patient-form-content .auth-input:focus {
-    outline: none;
-    border-color: var(--nodaly-blue);
-    box-shadow: 0 0 0 3px rgba(0, 122, 173, 0.12);
-}
-
-.patient-form-content .auth-input::placeholder {
-    color: #9AA7B4;
-    font-size: 12px;
-}
-
-.patient-form-content select.auth-input {
-    cursor: pointer;
-}
-
-.patient-address {
-    resize: vertical;
-    min-height: 65px !important;
-    font-family: 'Open Sans', sans-serif;
-}
-
-.patient-form-content .auth-button {
-    width: 100%;
-    min-height: 40px;
-    margin-top: 18px;
-    font-size: 13px;
-}
-
-.patient-navigation {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 16px;
-    font-size: 12px;
-}
-
-.patient-navigation p {
-    margin: 0;
-    color: var(--nodaly-muted);
-}
-
-.patient-navigation .auth-link {
-    color: var(--nodaly-blue);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.patient-navigation .auth-link:hover {
-    text-decoration: underline;
-}
-
-/* TABLET */
-@media (max-width: 1100px) {
-    .patient-form-content {
-        max-width: 540px;
-    }
-
-    .patient-form-grid {
-    }
-
-    .patient-form-content .auth-input {
-    }
-}
-
-/* MOBILE */
-@media (max-width: 650px) {
-    .patient-form-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .patient-full-width {
-        grid-column: auto;
-    }
-
-    .patient-form-section {
-    }
-
-    .patient-section-title {
-    }
-
-    .patient-form-content .auth-heading {
-    }
-
-    .patient-navigation {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-}
-
-/* =========================================
-   PATIENT REGISTRATION - MODERN AUTH STYLE
-   ========================================= */
-
-.patient-form-content {
-    font-family: 'Open Sans', sans-serif;
-    max-width: 576px;
-    width: 100%;
-}
-
-/* Headings */
-.patient-form-content h2,
-.patient-section-title {
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 700;
-    color: var(--nodaly-navy);
-}
-
-.patient-section-title {
-    font-size: 13px;
-    margin: 32px 0 18px;
-    letter-spacing: -0.4px;
-}
-
-/* Form layout */
-.patient-form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 14px;
-}
-
-.patient-form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    min-width: 0;
-}
-
-.patient-full-width {
-    grid-column: 1 / -1;
-}
-
-/* Labels */
-.patient-form-group label {
-    font-family: 'Montserrat', sans-serif;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--nodaly-navy);
-    letter-spacing: 0.1px;
-}
-
-/* Input fields */
-.patient-form-group input,
-.patient-form-group select,
-.patient-form-group textarea {
-    width: 100%;
-    min-height: 36px;
-    padding: 8px 11px;
-
-    font-family: 'Open Sans', sans-serif;
-    font-size: 13.5px;
-    font-weight: 400;
-    color: var(--nodaly-text);
-
-    background: var(--nodaly-white);
-    border: 1px solid var(--nodaly-border);
-    border-radius: 8px;
-
-    outline: none;
-    box-shadow: none;
-    transition: border-color 0.2s ease,
-                box-shadow 0.2s ease,
-                background-color 0.2s ease;
-}
-
-/* Textarea */
-.patient-form-group textarea {
-    min-height: 68px;
-    resize: vertical;
-}
-
-/* Placeholder */
-.patient-form-group input::placeholder,
-.patient-form-group textarea::placeholder {
-    font-family: 'Open Sans', sans-serif;
-    font-size: 12px;
-    color: #9AA7B4;
-    opacity: 1;
-}
-
-/* Focus state */
-.patient-form-group input:focus,
-.patient-form-group select:focus,
-.patient-form-group textarea:focus {
-    border-color: var(--nodaly-blue);
-    background: #FFFFFF;
-    box-shadow: 0 0 0 4px rgba(0, 122, 173, 0.09);
-}
-
-/* Section spacing */
-.patient-form-section {
-    margin-bottom: 18px;
-}
-
-/* Submit button */
-.patient-form-content .auth-submit-button {
-    width: 100%;
-    min-height: 40px;
-    margin-top: 8px;
-
-    font-family: 'Montserrat', sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-
-    color: #FFFFFF;
-    background: var(--nodaly-blue);
-    border: none;
-    border-radius: 8px;
-
-    transition: background-color 0.2s ease,
-                transform 0.2s ease;
-}
-
-.patient-form-content .auth-submit-button:hover {
-    background: var(--nodaly-navy);
-    transform: translateY(-1px);
-}
-
-/* Navigation links */
-.patient-navigation-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 16px;
-
-    font-family: 'Open Sans', sans-serif;
-    font-size: 12px;
-    color: var(--nodaly-muted);
-}
-
-.patient-navigation-links a {
-    color: var(--nodaly-blue);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.patient-navigation-links a:hover {
-    text-decoration: underline;
-}
-
-/* Responsive layout */
-@media (max-width: 650px) {
-    .patient-form-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .patient-full-width {
-        grid-column: auto;
-    }
-
-    .patient-section-title {
-    }
-
-    .patient-form-group input,
-    .patient-form-group select,
-    .patient-form-group textarea {
-    }
-
-    .patient-form-content .auth-submit-button {
-    }
+@media (max-width: 960px) {
+    .auth-stage { grid-template-columns: 1fr; }
+    .auth-hero { min-height: 0; padding: 28px 22px; }
+    .patient-form-grid { grid-template-columns: 1fr; }
 }
