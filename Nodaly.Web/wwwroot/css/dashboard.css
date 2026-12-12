@@ -233,8 +233,20 @@ table.table { width: 100%; border-collapse: separate; border-spacing: 0 6px; fon
     .shell { grid-template-columns: 1fr; padding: 8px; }
     .rail { position: static; height: auto; flex-direction: row; padding: 8px 12px; border-radius: 18px; }
     .rail-link { margin: 0 0 0 auto; }
+    .rail-nav { flex-direction: row; margin: 0 0 0 12px; }
     .topbar { border-radius: 18px; }
     .side-user .who { display: none; }
     .two-col, .form-grid { grid-template-columns: 1fr; }
     .page-head h1 { font-size: 22px; }
 }
+
+/* ---------- Rail navigation icons ---------- */
+.rail-nav { display: flex; flex-direction: column; align-self: center; gap: 10px; margin: auto 0; }
+.rail-link { margin-top: 0; }
+.rail-item { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); font-size: 18px; }
+.rail-item:hover { background: #fff; color: var(--primary); text-decoration: none; }
+.rail-item.active { background: var(--primary-soft); color: var(--primary); }
+
+/* ---------- Rail logout ---------- */
+.rail-logout { align-self: center; margin: 0; }
+button.rail-link { border: 0; background: transparent; padding: 0; cursor: pointer; font-family: inherit; }

@@ -52,7 +52,15 @@
             <a class="rail-logo" asp-controller="@role" asp-action="Dashboard" title="Nodaly">
                 <img src="~/images/logo.png" alt="Nodaly" />
             </a>
-            <a class="rail-link" href="~/about.html" title="About us"><i class="bi bi-info-circle" aria-hidden="true"></i><span class="visually-hidden">About us</span></a>
+            <nav class="rail-nav" aria-label="Shortcuts">
+                @foreach (var item in nav)
+                {
+                    <a class="rail-item @(active == item.Action ? "active" : "")" asp-controller="@role" asp-action="@item.Action" title="@item.Label"><i class="bi @Icon(item.Action)" aria-hidden="true"></i><span class="visually-hidden">@item.Label</span></a>
+                }
+            </nav>
+            <form class="rail-logout" asp-controller="Nodaly" asp-action="Logout" method="post">
+                <button type="submit" class="rail-link" title="Log out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span class="visually-hidden">Log out</span></button>
+            </form>
         </aside>
 
         <div class="workspace">
@@ -73,9 +81,6 @@
                             <strong>@User.Identity?.Name</strong>
                             <small>@role workspace &middot; @User.FindFirstValue(ClaimTypes.Email)</small>
                         </div>
-                        <form asp-controller="Nodaly" asp-action="Logout" method="post">
-                            <button type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Log out</button>
-                        </form>
                     </div>
                 </div>
             </header>
