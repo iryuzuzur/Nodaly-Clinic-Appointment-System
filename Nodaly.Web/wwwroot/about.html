@@ -7,14 +7,15 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="/css/dashboard.css" />
     <style>
-        .about { max-width: 1100px; margin: 0 auto; display: grid; gap: 12px; }
-        .about .hero { padding: 36px; background: linear-gradient(180deg, #F4F7FD, #D9E7FB); border: 1px solid #DCE5F3; border-radius: 24px; box-shadow: var(--shadow); }
+        /* Full-width layout */
+        .about { width: 100%; max-width: none; margin: 0; padding: 0 clamp(12px, 2vw, 28px); box-sizing: border-box; display: grid; gap: 12px; }
+        .about .hero { padding: 48px clamp(24px, 4vw, 64px); background: linear-gradient(180deg, #F4F7FD, #D9E7FB); border: 1px solid #DCE5F3; border-radius: 24px; box-shadow: var(--shadow); }
         .about .eyebrow { color: var(--primary); font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 10px; }
         .about h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 500; line-height: 1.1; margin-bottom: 12px; }
-        .about .lead { color: #4B5565; font-size: 15px; max-width: 62ch; margin: 0; }
+        .about .lead { color: #4B5565; font-size: 15px; max-width: 80ch; margin: 0; }
         .about .section { padding: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; }
         .about .section > h2 { font-size: 19px; font-weight: 600; margin-bottom: 14px; }
-        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
         .about .card { padding: 18px; background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
         .about .card i { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 10px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-size: 18px; }
         .about .card h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
@@ -41,12 +42,27 @@
             </header>
 
             <main class="about">
+                <!-- 1. About Nodaly -->
                 <section class="hero">
                     <p class="eyebrow">About Nodaly</p>
                     <h1>Clinic appointments, organized.</h1>
                     <p class="lead">Nodaly is a clinic appointment and patient management system. It gives patients, doctors, clinics and administrators one place for appointments, doctor schedules and consultation records.</p>
                 </section>
 
+                <!-- 2. The Team -->
+                <section class="section">
+                    <h2>The Team</h2>
+                    <!-- Photos: put chriz.jpg, gianne.jpg, steve.jpg, gelian.jpg, shawn.jpg in wwwroot/images/team/. Until then the initials show. -->
+                    <div class="cards">
+                        <div class="card"><div class="avatar-lg team-photo">CR<img src="/images/team/chriz.jpg" alt="Chriz Ryu Razon" onerror="this.remove()" /></div><h3>Chriz Ryu Razon</h3><p>Project Manager and Front-end Developer</p></div>
+                        <div class="card"><div class="avatar-lg team-photo">GB<img src="/images/team/gianne.jpg" alt="Gianne Lloyd Beniga" onerror="this.remove()" /></div><h3>Gianne Lloyd Beniga</h3><p>Back-end Developer</p></div>
+                        <div class="card"><div class="avatar-lg team-photo">SD<img src="/images/team/steve.jpg" alt="Steve Patrick Damaolao" onerror="this.remove()" /></div><h3>Steve Patrick Damaolao</h3><p>Database Administrator and Back-end Developer</p></div>
+                        <div class="card"><div class="avatar-lg team-photo">GD<img src="/images/team/gelian.jpg" alt="Gelian Dizon" onerror="this.remove()" /></div><h3>Gelian Dizon</h3><p>Front-end Developer and QA</p></div>
+                        <div class="card"><div class="avatar-lg team-photo">SL<img src="/images/team/shawn.jpg" alt="Shawn Jeffrey Labay" onerror="this.remove()" /></div><h3>Shawn Jeffrey Labay</h3><p>Technical Writer</p></div>
+                    </div>
+                </section>
+
+                <!-- 3. What Nodaly does -->
                 <section class="section">
                     <h2>What Nodaly does</h2>
                     <div class="cards">
@@ -58,6 +74,7 @@
                     </div>
                 </section>
 
+                <!-- 4. Appointment statuses -->
                 <section class="section">
                     <h2>Appointment statuses</h2>
                     <div class="chips">
@@ -66,18 +83,7 @@
                     </div>
                 </section>
 
-                <section class="section">
-                    <h2>The team</h2>
-                    <!-- Photos: put chriz.jpg, gianne.jpg, steve.jpg, gelian.jpg, shawn.jpg in wwwroot/images/team/. Until then the initials show. -->
-                    <div class="cards">
-                        <div class="card"><div class="avatar-lg team-photo">CR<img src="/images/team/chriz.jpg" alt="Chriz Ryu Razon" onerror="this.remove()" /></div><h3>Chriz Ryu Razon</h3><p>Project Manager and Front-end Developer</p></div>
-                        <div class="card"><div class="avatar-lg team-photo">GB<img src="/images/team/gianne.jpg" alt="Gianne Lloyd Beniga" onerror="this.remove()" /></div><h3>Gianne Lloyd Beniga</h3><p>Back-end Developer</p></div>
-                        <div class="card"><div class="avatar-lg team-photo">SD<img src="/images/team/steve.jpg" alt="Steve Patrick Damaolao" onerror="this.remove()" /></div><h3>Steve Patrick Damaolao</h3><p>Database Administrator and Back-end Developer</p></div>
-                        <div class="card"><div class="avatar-lg team-photo">GD<img src="/images/team/gelian.jpg" alt="Gelian Dizon" onerror="this.remove()" /></div><h3>Gelian Dizon</h3><p>Front-end Developer and QA</p></div>
-                        <div class="card"><div class="avatar-lg team-photo">SL<img src="/images/team/shawn.jpg" alt="Shawn Jeffrey Labay" onerror="this.remove()" /></div><h3>Shawn Jeffrey Labay</h3><p>Technical Writer</p></div>
-                    </div>
-                </section>
-
+                <!-- 5. Built with -->
                 <section class="section">
                     <h2>Built with</h2>
                     <div class="chips"><span>ASP.NET Core MVC</span><span>C#</span><span>Razor</span><span>Bootstrap &amp; Bootstrap Icons</span><span>Entity Framework Core</span><span>MySQL</span></div>
