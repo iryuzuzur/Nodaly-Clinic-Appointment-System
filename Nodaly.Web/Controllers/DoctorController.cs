@@ -44,9 +44,6 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.TodayCount = await mine.CountAsync(a => a.AppointmentDate == today && a.Status == AppointmentStatus.Approved);
             ViewBag.NeedsRecord = await mine.CountAsync(a => a.Status == AppointmentStatus.Approved
                                                               && a.AppointmentDate <= today && a.Consultation == null);
-            ViewBag.Overdue = await mine.Include(a => a.Patient)
-                .Where(a => a.Status == AppointmentStatus.Approved && a.AppointmentDate < today && a.Consultation == null)
-                .OrderBy(a => a.AppointmentDate).ToListAsync();
             ViewBag.PatientsSeen = await mine.Where(a => a.Status == AppointmentStatus.Completed)
                 .Select(a => a.PatientId).Distinct().CountAsync();
 
@@ -57,6 +54,16 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 .Where(a => a.AppointmentDate > today && a.Status == AppointmentStatus.Approved)
                 .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).Take(6).ToListAsync();
             return View();
+        }
+
+        // ---------------- Notifications ----------------
+
+        public async Task<IActionResult> Notifications()
+        {
+            var model = await NotificationHelper.BuildAsync(_db, "Doctor", UserId,
+                NotificationHelper.LastSeen(Request, UserId));
+            NotificationHelper.MarkSeen(Response, UserId);
+            return View(model);
         }
 
         public async Task<IActionResult> Appointments(string? status)
@@ -193,6 +200,21 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             await _db.SaveChangesAsync();
             await LogAsync("Updated own profile", "Doctors", _doctor.Id);
             return Done("Profile updated.", nameof(Profile));
+        }
+
+        // ---------------- Appointment details popup ----------------
+
+        [HttpGet]
+        public async Task<IActionResult> AppointmentDetails(int id)
+        {
+            var a = await MyAppointments()
+                .Include(x => x.Patient)
+                .Include(x => x.Doctor).ThenInclude(d => d.Clinic)
+                .Include(x => x.ApprovedByClinic)
+                .Include(x => x.Consultation)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (a == null) return NotFound();
+            return Json(AppointmentDetailsHelper.Build(a, "Doctor"));
         }
     }
 }

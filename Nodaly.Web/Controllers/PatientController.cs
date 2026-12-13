@@ -53,6 +53,16 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             return View();
         }
 
+        // ---------------- Notifications ----------------
+
+        public async Task<IActionResult> Notifications()
+        {
+            var model = await NotificationHelper.BuildAsync(_db, "Patient", UserId,
+                NotificationHelper.LastSeen(Request, UserId));
+            NotificationHelper.MarkSeen(Response, UserId);
+            return View(model);
+        }
+
         // ---------------- Request appointment (APT-1, APT-2, DOC-4) ----------------
         // (named RequestAppointment because 'Request' would hide ControllerBase.Request)
 
@@ -158,6 +168,21 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             await _db.SaveChangesAsync();
             await LogAsync("Updated own profile", "Patients", _patient.Id);
             return Done("Profile updated.", nameof(Profile));
+        }
+
+        // ---------------- Appointment details popup ----------------
+
+        [HttpGet]
+        public async Task<IActionResult> AppointmentDetails(int id)
+        {
+            var a = await MyAppointments()
+                .Include(x => x.Patient)
+                .Include(x => x.Doctor).ThenInclude(d => d.Clinic)
+                .Include(x => x.ApprovedByClinic)
+                .Include(x => x.Consultation)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (a == null) return NotFound();
+            return Json(AppointmentDetailsHelper.Build(a, "Patient"));
         }
     }
 }

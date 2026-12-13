@@ -1,9 +1,12 @@
-﻿using Microsoft.AspNetCore.Authentication;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Nodaly_Clinic_Appointment_System.Data;
 
 namespace Nodaly_Clinic_Appointment_System.Helpers
 {
@@ -39,6 +42,23 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
                     var tempData = http.RequestServices
                         .GetRequiredService<ITempDataDictionaryFactory>().GetTempData(http);
                     tempData["Error"] = $"You were signed out after {IdleMinutes} minutes of inactivity. Please sign in again.";
+                    context.Result = new RedirectToActionResult("SignInView", "Nodaly", null);
+                    return;
+                }
+
+                // The password was changed or reset since this cookie was issued
+                int.TryParse(auth.Principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId);
+                var hash = await http.RequestServices.GetRequiredService<ApplicationDBContext>().Users
+                    .AsNoTracking().Where(u => u.Id == userId)
+                    .Select(u => u.PasswordHash).FirstOrDefaultAsync();
+
+                if (hash == null || auth.Principal.FindFirst(AuthHelper.PasswordStampClaim)?.Value
+                        != AuthHelper.PasswordStamp(hash))
+                {
+                    await http.SignOutAsync(Scheme);
+                    var tempData = http.RequestServices
+                        .GetRequiredService<ITempDataDictionaryFactory>().GetTempData(http);
+                    tempData["Error"] = "Your session has ended. Please sign in again.";
                     context.Result = new RedirectToActionResult("SignInView", "Nodaly", null);
                     return;
                 }

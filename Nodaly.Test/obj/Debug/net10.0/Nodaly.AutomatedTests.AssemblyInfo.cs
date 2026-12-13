@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Nodaly.AutomatedTests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b01ab68c7acd367147674c1fb8510cb5dcc4fc7d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+634cd1f9e13f5f2db71955859c572a622f0c7e42")]
 [assembly: System.Reflection.AssemblyProductAttribute("Nodaly.AutomatedTests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Nodaly.AutomatedTests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

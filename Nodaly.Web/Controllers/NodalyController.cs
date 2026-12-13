@@ -201,6 +201,69 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 : RedirectToAction(nameof(SignInView));
 
         // =========================================================
+        // FORGOT PASSWORD (recovery code, no email or SMS)
+        // =========================================================
+
+        [HttpGet]
+        public IActionResult ForgotPassword() =>
+            User.Identity?.IsAuthenticated == true ? ToDashboard() : View();
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ForgotPassword(string email, string recoveryCode,
+            string newPassword, string confirmPassword)
+        {
+            email = AuthHelper.NormalizeEmail(email);
+            ViewBag.Email = email;
+
+            IActionResult Reject(string message)
+            {
+                ViewBag.Error = message;
+                return View("ForgotPassword");
+            }
+
+            // Same message for every account/code problem, so it does not reveal which emails exist
+            const string invalid = "The email or recovery code is incorrect.";
+
+            if (email.Length == 0 || string.IsNullOrWhiteSpace(recoveryCode))
+                return Reject("Enter your email address and recovery code.");
+
+            var passwordError = AuthHelper.ValidatePassword(newPassword, confirmPassword);
+            if (passwordError != null) return Reject(passwordError);
+
+            var max = Math.Max(1, _config.GetValue("PasswordRecovery:MaxAttempts", 5));
+            var minutes = Math.Max(1, _config.GetValue("PasswordRecovery:WindowMinutes", 15));
+            var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+            if (!PasswordRecoveryHelper.TryAttempt(max, TimeSpan.FromMinutes(minutes), out var firstBlock,
+                    "ip:" + ip, "email:" + email))
+            {
+                if (firstBlock)   // log once per block, not on every retry
+                    await LogAsync("Password reset blocked: too many attempts", "Users");
+                return Reject($"Too many reset attempts. Try again in {minutes} minute(s).");
+            }
+
+            var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+            // Accounts with no code (NULL) cannot be reset this way
+            if (user == null || !user.IsActive || string.IsNullOrEmpty(user.RecoveryCode)
+                || !AuthHelper.CodesMatch(recoveryCode.Trim(), user.RecoveryCode))
+            {
+                await LogAsync("Failed password reset attempt", "Users", user?.Id, user?.Id);
+                return Reject(invalid);
+            }
+
+            // Changing the hash also ends every existing session (see SessionGuard)
+            user.PasswordHash = AuthHelper.HashPassword(user, newPassword);
+            user.MustChangePassword = false;
+            user.FailedLoginAttempts = 0;
+            user.LockoutEnd = null;
+            await LogAsync("Password reset with recovery code", "Users", user.Id, user.Id);   // also saves the user
+
+            TempData["Success"] = "Your password was reset. Sign in with your new password.";
+            return RedirectToAction(nameof(SignInView));
+        }
+
+        // =========================================================
         // SIGN UP - STEP 1 (role dropdown)
         // =========================================================
 
@@ -246,7 +309,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 return Form("SignUpPatientView");
             }
 
-            var user = new AppUser { Email = email, Role = UserRole.Patient };
+            var user = new AppUser { Email = email, Role = UserRole.Patient, RecoveryCode = AuthHelper.NewRecoveryCode() };
             user.PasswordHash = AuthHelper.HashPassword(user, password);
             user.Patient = new Patient
             {
@@ -292,7 +355,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 return Form("SignUpDoctorView");
             }
 
-            var user = new AppUser { Email = email, Role = UserRole.Doctor };
+            var user = new AppUser { Email = email, Role = UserRole.Doctor, RecoveryCode = AuthHelper.NewRecoveryCode() };
             user.PasswordHash = AuthHelper.HashPassword(user, password);
             user.Doctor = new Doctor
             {
@@ -331,7 +394,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 return Form("SignUpClinic");
             }
 
-            var user = new AppUser { Email = email, Role = UserRole.Clinic };
+            var user = new AppUser { Email = email, Role = UserRole.Clinic, RecoveryCode = AuthHelper.NewRecoveryCode() };
             user.PasswordHash = AuthHelper.HashPassword(user, password);
             user.Clinic = new Clinic
             {
@@ -377,7 +440,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 return Form("SignUpAdmin");
             }
 
-            var user = new AppUser { Email = email, Role = UserRole.Admin };
+            var user = new AppUser { Email = email, Role = UserRole.Admin, RecoveryCode = AuthHelper.NewRecoveryCode() };
             user.PasswordHash = AuthHelper.HashPassword(user, password);
             user.Admin = new Admin
             {

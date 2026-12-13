@@ -1,0 +1,76 @@
+@* Patient sign-up form in a popup, used from the walk-in booking page when the patient has no record.
+   It posts to Clinic/PatientCreate, so the clinic stays signed in the whole time. *@
+@{
+    var np = (Dictionary<string, string>?)ViewBag.NewPatient ?? new Dictionary<string, string>();
+    string V(string k) => np.TryGetValue(k, out var v) ? v : "";
+    var open = ViewBag.OpenNew == true;
+}
+<dialog id="newPatientDialog" class="form-dialog" aria-labelledby="newPatientTitle" data-open="@(open ? "1" : "0")">
+    <form asp-controller="Clinic" asp-action="PatientCreate" method="post" id="newPatientForm">
+        <input type="hidden" name="fromBooking" value="true" />
+        <div class="form-dialog-head">
+            <div>
+                <h2 id="newPatientTitle">New patient</h2>
+                <p>Creates the patient's record and sign-in account, then returns to this booking.</p>
+            </div>
+            <button type="button" class="appt-close" id="newPatientClose" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="form-dialog-body">
+            <div class="form-grid">
+                <div class="field full">
+                    <label for="np_fullName">Full name</label>
+                    <input id="np_fullName" name="fullName" class="input" value="@V("fullName")" required maxlength="100" />
+                </div>
+                <div class="field">
+                    <label for="np_email">Email address</label>
+                    <input id="np_email" type="email" name="email" class="input" value="@V("email")" required maxlength="150" />
+                </div>
+                <div class="field">
+                    <label for="np_contact">Contact number</label>
+                    <input id="np_contact" type="tel" name="contactNumber" class="input" value="@V("contactNumber")" required maxlength="20" />
+                </div>
+                <div class="field">
+                    <label for="np_birthdate">Birth date</label>
+                    <input id="np_birthdate" type="date" name="birthdate" class="input" value="@V("birthdate")" max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="field">
+                    <label for="np_sex">Sex</label>
+                    <select id="np_sex" name="sex" class="select" required>
+                        <option value="">Select sex</option>
+                        <option value="Male" selected="@(V("sex") == "Male")">Male</option>
+                        <option value="Female" selected="@(V("sex") == "Female")">Female</option>
+                    </select>
+                </div>
+                <div class="field full">
+                    <label for="np_address">Complete address</label>
+                    <textarea id="np_address" name="address" class="textarea" required maxlength="250">@V("address")</textarea>
+                </div>
+                <div class="field full">
+                    <label for="np_password">Temporary password</label>
+                    <input id="np_password" type="password" name="password" class="input" required minlength="8" autocomplete="new-password" />
+                    <div class="muted small" style="margin-top:4px">At least 8 characters. Give it to the patient so they can sign in later.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-dialog-foot">
+            <button type="button" id="newPatientCancel" class="dlg-btn">Cancel</button>
+            <button type="submit" class="dlg-btn dlg-primary">Create patient and continue</button>
+        </div>
+    </form>
+</dialog>
+<script>
+    (function () {
+        var dlg = document.getElementById('newPatientDialog');
+        var form = document.getElementById('newPatientForm');
+        if (!dlg) return;
+        function close() { form.reset(); dlg.close(); }
+        document.querySelectorAll('[data-open-new-patient]').forEach(function (b) {
+            b.addEventListener('click', function () { dlg.showModal(); document.getElementById('np_fullName').focus(); });
+        });
+        document.getElementById('newPatientCancel').addEventListener('click', close);
+        document.getElementById('newPatientClose').addEventListener('click', close);
+        if (dlg.getAttribute('data-open') === '1') dlg.showModal();
+    })();
+</script>

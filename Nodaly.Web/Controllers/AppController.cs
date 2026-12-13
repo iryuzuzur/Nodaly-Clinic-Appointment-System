@@ -35,6 +35,10 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             await _db.SaveChangesAsync();
         }
 
+        // Buttons on the Notifications page post returnTo so the user stays there
+        protected string BackTo(string fallback) =>
+            Request.Form["returnTo"] == "Notifications" ? "Notifications" : fallback;
+
         protected IActionResult Done(string message, string action, object? routeValues = null)
         {
             TempData["Success"] = message;

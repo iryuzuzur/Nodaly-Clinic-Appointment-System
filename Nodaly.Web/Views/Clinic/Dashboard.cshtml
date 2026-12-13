@@ -2,7 +2,6 @@
     ViewData["Title"] = "Clinic Dashboard";
     var clinic = (Clinic)ViewBag.Clinic;
     var counts = (Dictionary<AppointmentStatus, int>)ViewBag.StatusCounts;
-    var review = (List<Appointment>)ViewBag.NeedsReview;
     var today = (List<Appointment>)ViewBag.TodayList;
 }
 
@@ -18,7 +17,7 @@
     <div class="stat accent">
         <div class="label">Pending requests</div>
         <div class="value">@UiHelper.Count(counts, AppointmentStatus.Pending)</div>
-        <div class="hint"><a asp-action="Requests" asp-route-status="Pending">review now</a></div>
+        <div class="hint"><a asp-action="Notifications">review now</a></div>
     </div>
     <div class="stat"><div class="label">Today (approved)</div><div class="value">@ViewBag.TodayCount</div></div>
     <div class="stat"><div class="label">Approved</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Approved)</div></div>
@@ -31,45 +30,12 @@
     <div class="stat">
         <div class="label">Doctor registrations</div>
         <div class="value">@ViewBag.PendingDoctors</div>
-        <div class="hint"><a asp-action="Doctors">awaiting your approval</a></div>
+        <div class="hint"><a asp-action="Notifications">awaiting your approval</a></div>
     </div>
     <div class="stat"><div class="label">Active patients</div><div class="value">@ViewBag.Patients</div></div>
 </div>
 
-@foreach (var d in (List<Doctor>)ViewBag.PendingDoctorList)
-{
-    <div class="panel panel-head"><span>@d.FullName (@d.Specialization) is waiting for approval</span><div class="actions"><form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post"><button name="decision" value="Approve" class="btn btn-sm ">Approve</button></form><form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post"><button name="decision" value="Reject" class="btn btn-sm btn-danger" onclick="return confirm('Reject?')">Reject</button></form></div></div>
-}
-@foreach (var d in (List<Doctor>)ViewBag.NoSchedule)
-{
-    <div class="msg msg-err">@d.FullName has no schedule and cannot be booked. <a asp-action="Schedule" asp-route-id="@d.Id">Set schedule</a></div>
-}
-@foreach (var x in (List<(Doctor Doctor, int Count)>)ViewBag.ScheduleReview)
-{
-    <div class="msg msg-err">@x.Count appointment(s) with @x.Doctor.FullName no longer fit the doctor's availability. <a asp-action="Schedule" asp-route-id="@x.Doctor.Id">Review schedule</a></div>
-}
-
-<div class="two-col">
-    <section class="panel">
-        <div class="panel-head"><h2>Requests to review</h2><a class="btn btn-sm btn-outline" asp-action="Requests" asp-route-status="Pending">View all</a></div>
-        @if (review.Count == 0)
-        {
-            <div class="empty">No pending requests.</div>
-        }
-        else
-        {
-            <div class="table-wrap"><table class="table">
-                <thead><tr><th>When</th><th>Patient</th><th>Doctor</th><th></th></tr></thead>
-                <tbody>
-                @foreach (var a in review)
-                {
-                    <tr><td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td><td>@a.Patient.FullName</td><td>@a.Doctor.FullName</td><td><div class="actions">@if (a.AppointmentDate.ToDateTime(a.AppointmentTime) >= DateTime.Now) { <form asp-action="Approve" asp-route-id="@a.Id" method="post"><button class="btn btn-sm ">Approve</button></form> }<form asp-action="Cancel" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Cancel this appointment?');"><button class="btn btn-sm btn-danger">Cancel</button></form></div></td></tr>
-                }
-                </tbody></table></div>
-        }
-    </section>
-
-    <section class="panel">
+<section class="panel">
         <div class="panel-head"><h2>Today's appointments</h2></div>
         @if (today.Count == 0)
         {
@@ -82,9 +48,8 @@
                 <tbody>
                 @foreach (var a in today)
                 {
-                    <tr><td>@UiHelper.Time(a.AppointmentTime)</td><td>@a.Patient.FullName</td><td>@a.Doctor.FullName</td></tr>
+                    <tr class="row-link" tabindex="0" data-appt-url="@Url.Action("AppointmentDetails", new { id = a.Id })"><td>@UiHelper.Time(a.AppointmentTime)</td><td>@a.Patient.FullName</td><td>@a.Doctor.FullName</td></tr>
                 }
                 </tbody></table></div>
         }
     </section>
-</div>

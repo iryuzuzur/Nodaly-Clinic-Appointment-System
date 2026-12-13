@@ -1,0 +1,11 @@
+@{
+    var dot = (bool)ViewBag.Dot;
+    var label = dot ? "Notifications (needs attention)" : "Notifications";
+}
+<a class="notif-bell @((bool)ViewBag.Active ? "active" : "")" asp-controller="@ViewBag.Role" asp-action="Notifications" title="@label" aria-label="@label">
+    <i class="bi bi-bell" aria-hidden="true"></i>
+    @if (dot)
+    {
+        <span class="notif-dot" aria-hidden="true"></span>
+    }
+</a>

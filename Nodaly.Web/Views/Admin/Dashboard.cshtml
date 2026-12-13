@@ -1,7 +1,6 @@
 @{
     ViewData["Title"] = "Admin Dashboard";
     var counts = (Dictionary<AppointmentStatus, int>)ViewBag.StatusCounts;
-    var pending = (List<Clinic>)ViewBag.PendingList;
     var recent = (List<ActivityLog>)ViewBag.Recent;
 }
 
@@ -20,7 +19,7 @@
     <div class="stat accent">
         <div class="label">Clinic applications</div>
         <div class="value">@ViewBag.PendingClinics</div>
-        <div class="hint"><a asp-action="Clinics" asp-route-status="Pending">awaiting review</a></div>
+        <div class="hint"><a asp-action="Notifications">awaiting review</a></div>
     </div>
 </div>
 
@@ -32,38 +31,7 @@
     <div class="stat"><div class="label">Cancelled</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Cancelled)</div></div>
 </div>
 
-<div class="two-col">
-    <section class="panel">
-        <div class="panel-head">
-            <h2>Clinic applications to review</h2>
-            <a class="btn btn-sm btn-outline" asp-action="Clinics">View all</a>
-        </div>
-        @if (pending.Count == 0)
-        {
-            <div class="empty">No pending applications.</div>
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table class="table">
-                    <thead><tr><th>Clinic</th><th>Permit no.</th><th>Applied</th><th></th></tr></thead>
-                    <tbody>
-                        @foreach (var c in pending)
-                        {
-                            <tr>
-                                <td>@c.ClinicName</td>
-                                <td>@c.BusinessPermitNumber</td>
-                                <td>@UiHelper.Stamp(c.DateApplied)</td>
-<td><div class="actions"><form asp-action="ReviewClinic" asp-route-id="@c.Id" method="post"><button name="decision" value="Approve" class="btn btn-sm ">Approve</button></form><form asp-action="ReviewClinic" asp-route-id="@c.Id" method="post"><button name="decision" value="Reject" class="btn btn-sm btn-danger" onclick="return confirm('Reject?')">Reject</button></form></div></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </section>
-
-    <section class="panel">
+<section class="panel">
         <div class="panel-head">
             <h2>Recent activity</h2>
             <a class="btn btn-sm btn-outline" asp-action="ActivityLog">Open log</a>
@@ -89,4 +57,3 @@
             </div>
         }
     </section>
-</div>

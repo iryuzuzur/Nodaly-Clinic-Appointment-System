@@ -25,7 +25,7 @@
                 <tbody>
                     @foreach (var a in rows)
                     {
-                        <tr>
+                        <tr class="row-link" tabindex="0" data-appt-url="@Url.Action("AppointmentDetails", new { id = a.Id })">
                             <td>@a.Id</td>
                             <td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td>
                             <td>@a.Patient.FullName</td>

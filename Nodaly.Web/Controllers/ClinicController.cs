@@ -64,26 +64,20 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.Doctors = await _db.Doctors.CountAsync(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved);
             ViewBag.PendingDoctors = await _db.Doctors.CountAsync(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Pending);
             ViewBag.Patients = await ClinicPatients().CountAsync(p => p.User.IsActive);
-            ViewBag.PendingDoctorList = await _db.Doctors.Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Pending).ToListAsync();
-            ViewBag.NoSchedule = await _db.Doctors.Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved && !d.Schedules.Any(s => s.IsActive)).ToListAsync();
-
-            var review = new List<(Doctor Doctor, int Count)>();
-            var approvedDoctors = await _db.Doctors
-                .Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved).ToListAsync();
-            foreach (var doc in approvedDoctors)
-            {
-                var n = (await ScheduleHelper.GetAffectedAppointmentsAsync(_db, doc.Id)).Count;
-                if (n > 0) review.Add((doc, n));
-            }
-            ViewBag.ScheduleReview = review;
-
-            ViewBag.NeedsReview = await appts.Include(a => a.Patient).Include(a => a.Doctor)
-                .Where(a => a.Status == AppointmentStatus.Pending)
-                .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).Take(6).ToListAsync();
             ViewBag.TodayList = await appts.Include(a => a.Patient).Include(a => a.Doctor)
                 .Where(a => a.AppointmentDate == today && a.Status == AppointmentStatus.Approved)
                 .OrderBy(a => a.AppointmentTime).Take(8).ToListAsync();
             return View();
+        }
+
+        // ---------------- Notifications ----------------
+
+        public async Task<IActionResult> Notifications()
+        {
+            var model = await NotificationHelper.BuildAsync(_db, "Clinic", UserId,
+                NotificationHelper.LastSeen(Request, UserId));
+            NotificationHelper.MarkSeen(Response, UserId);
+            return View(model);
         }
 
         // ---------------- Appointment requests ----------------
@@ -107,16 +101,16 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             var a = await OwnAppointmentAsync(id);
             if (a == null) return NotFound();
             if (a.Status != AppointmentStatus.Pending)    // TRK-5
-                return Fail("Only pending appointments can be approved.", nameof(Requests));
+                return Fail("Only pending appointments can be approved.", BackTo(nameof(Requests)));
 
             if (a.AppointmentDate.ToDateTime(a.AppointmentTime) < DateTime.Now)
-                return Fail("That time has passed. Reschedule or cancel it instead.", nameof(Requests));
+                return Fail("That time has passed. Reschedule or cancel it instead.", BackTo(nameof(Requests)));
 
             a.Status = AppointmentStatus.Approved;
             a.ApprovedByClinicId = _clinic.Id;
             await _db.SaveChangesAsync();
             await LogAsync($"Approved appointment #{a.Id}", "Appointments", a.Id);
-            return Done("Appointment approved.", nameof(Requests));
+            return Done("Appointment approved.", BackTo(nameof(Requests)));
         }
 
         [HttpPost, ValidateAntiForgeryToken]
@@ -125,12 +119,12 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             var a = await OwnAppointmentAsync(id);
             if (a == null) return NotFound();
             if (a.Status != AppointmentStatus.Pending && a.Status != AppointmentStatus.Approved)
-                return Fail("Only pending or approved appointments can be cancelled.", nameof(Requests));
+                return Fail("Only pending or approved appointments can be cancelled.", BackTo(nameof(Requests)));
 
             a.Status = AppointmentStatus.Cancelled;
             await _db.SaveChangesAsync();
             await LogAsync($"Cancelled appointment #{a.Id}", "Appointments", a.Id);
-            return Done("Appointment cancelled.", nameof(Requests));
+            return Done("Appointment cancelled.", BackTo(nameof(Requests)));
         }
 
         [HttpGet]
@@ -167,8 +161,23 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         // ---------------- Walk-in booking ----------------
 
         [HttpGet]
-        public async Task<IActionResult> Book(int? patientId, int? doctorId, DateOnly? date, string? find)
+        public async Task<IActionResult> Book(int? patientId, int? doctorId, DateOnly? date, string? find, bool openNew = false)
         {
+            // Coming back from a failed "new patient" form: reopen it with what was typed
+            if (openNew)
+            {
+                ViewBag.OpenNew = true;
+                ViewBag.NewPatient = new Dictionary<string, string>
+                {
+                    ["fullName"] = TempData["np_fullName"] as string ?? "",
+                    ["email"] = TempData["np_email"] as string ?? "",
+                    ["contactNumber"] = TempData["np_contactNumber"] as string ?? "",
+                    ["birthdate"] = TempData["np_birthdate"] as string ?? "",
+                    ["sex"] = TempData["np_sex"] as string ?? "",
+                    ["address"] = TempData["np_address"] as string ?? ""
+                };
+            }
+
             if (!string.IsNullOrWhiteSpace(find))
             {
                 var key = find.Trim().TrimStart('#');
@@ -252,7 +261,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> PatientCreate(string fullName, string email, string contactNumber,
-            string password, DateTime birthdate, string sex, string address)
+            string password, DateTime birthdate, string sex, string address, bool fromBooking = false)
         {
             email = AuthHelper.NormalizeEmail(email);
             var error = AuthHelper.ValidatePassword(password, password);
@@ -260,7 +269,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             if (error == null && birthdate.Date > DateTime.Today) error = "Birthdate cannot be in the future.";
             if (error == null && sex != "Male" && sex != "Female") error = "Please select a valid sex.";
 
-            var user = new AppUser { Email = email, Role = UserRole.Patient };
+            var user = new AppUser { Email = email, Role = UserRole.Patient, RecoveryCode = AuthHelper.NewRecoveryCode() };
             user.PasswordHash = AuthHelper.HashPassword(user, password ?? "");
             var patient = new Patient
             {
@@ -288,6 +297,19 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
             if (error != null)
             {
+                // Started from the booking page: go back there and reopen the popup instead of leaving the booking
+                if (fromBooking)
+                {
+                    TempData["Error"] = error;
+                    TempData["np_fullName"] = patient.FullName;
+                    TempData["np_email"] = email ?? "";
+                    TempData["np_contactNumber"] = patient.ContactNumber;
+                    TempData["np_birthdate"] = birthdate == default ? "" : birthdate.ToString("yyyy-MM-dd");
+                    TempData["np_sex"] = patient.Sex;
+                    TempData["np_address"] = patient.Address;
+                    return RedirectToAction(nameof(Book), new { openNew = true });
+                }
+
                 ViewBag.Mode = "Create";
                 ViewBag.Error = error;
                 ViewBag.P = patient;
@@ -296,7 +318,10 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             }
 
             await LogAsync($"Added patient record #{patient.Id}", "Patients", patient.Id);
-            return Done("Patient added. Share the temporary password, then book their visit.", nameof(Book), new { patientId = patient.Id });
+            return Done(fromBooking
+                    ? "Patient account created. Share the temporary password with the patient, then continue the booking."
+                    : "Patient added. Share the temporary password, then book their visit.",
+                nameof(Book), new { patientId = patient.Id });
         }
 
         [HttpGet]
@@ -363,12 +388,12 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 _ => null
             };
             if (target == null || d.ApprovalStatus == target)
-                return Fail("Nothing to change for that doctor.", nameof(Doctors));
+                return Fail("Nothing to change for that doctor.", BackTo(nameof(Doctors)));
 
             d.ApprovalStatus = target.Value;
             await _db.SaveChangesAsync();
             await LogAsync($"{target} doctor registration: {d.FullName}", "Doctors", d.Id);
-            return Done($"{d.FullName} was {target.ToString()!.ToLower()}.", nameof(Doctors));
+            return Done($"{d.FullName} was {target.ToString()!.ToLower()}.", BackTo(nameof(Doctors)));
         }
 
         public async Task<IActionResult> Schedule(int id)
@@ -489,6 +514,21 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             await _db.SaveChangesAsync();
             await LogAsync("Updated own profile", "Clinics", _clinic.Id);
             return Done("Profile updated.", nameof(Profile));
+        }
+
+        // ---------------- Appointment details popup ----------------
+
+        [HttpGet]
+        public async Task<IActionResult> AppointmentDetails(int id)
+        {
+            var a = await ClinicAppointments()
+                .Include(x => x.Patient)
+                .Include(x => x.Doctor).ThenInclude(d => d.Clinic)
+                .Include(x => x.ApprovedByClinic)
+                .Include(x => x.Consultation)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (a == null) return NotFound();
+            return Json(AppointmentDetailsHelper.Build(a, "Clinic"));
         }
     }
 }

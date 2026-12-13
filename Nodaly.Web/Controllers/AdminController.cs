@@ -33,12 +33,19 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 .GroupBy(a => a.Status)
                 .Select(g => new { g.Key, N = g.Count() })
                 .ToDictionaryAsync(x => x.Key, x => x.N);
-            ViewBag.PendingList = await _db.Clinics
-                .Where(c => c.ApplicationStatus == ClinicApplicationStatus.Pending)
-                .OrderBy(c => c.DateApplied).Take(5).ToListAsync();
             ViewBag.Recent = await _db.ActivityLogs.Include(l => l.User)
                 .OrderByDescending(l => l.ActionTime).Take(8).ToListAsync();
             return View();
+        }
+
+        // ---------------- Notifications ----------------
+
+        public async Task<IActionResult> Notifications()
+        {
+            var model = await NotificationHelper.BuildAsync(_db, "Admin", UserId,
+                NotificationHelper.LastSeen(Request, UserId));
+            NotificationHelper.MarkSeen(Response, UserId);
+            return View(model);
         }
 
         // ---------------- Clinic applications ----------------
@@ -67,14 +74,14 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 _ => null
             };
             if (target == null || clinic.ApplicationStatus == target)
-                return Fail("Nothing to change for that clinic.", nameof(Clinics));
+                return Fail("Nothing to change for that clinic.", BackTo(nameof(Clinics)));
 
             clinic.ApplicationStatus = target.Value;
             clinic.DateReviewed = DateTime.UtcNow;
             await _db.SaveChangesAsync();
             await LogAsync($"{target} clinic application: {clinic.ClinicName}", "Clinics", clinic.Id);
 
-            return Done($"{clinic.ClinicName} was {target.ToString()!.ToLower()}.", nameof(Clinics));
+            return Done($"{clinic.ClinicName} was {target.ToString()!.ToLower()}.", BackTo(nameof(Clinics)));
         }
 
         // ---------------- User accounts ----------------
@@ -230,7 +237,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             if (error == null && await _db.Doctors.AnyAsync(d => d.LicenseNumber == licenseNumber))
                 error = "That license number is already registered.";
 
-            var user = new AppUser { Email = email, Role = UserRole.Doctor };
+            var user = new AppUser { Email = email, Role = UserRole.Doctor, RecoveryCode = AuthHelper.NewRecoveryCode() };
             user.PasswordHash = AuthHelper.HashPassword(user, password ?? "");
             var doctor = new Doctor
             {
@@ -498,6 +505,21 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             await _db.SaveChangesAsync();
             await LogAsync("Updated own profile", "Admins", admin.Id);
             return Done("Profile updated.", nameof(Profile));
+        }
+
+        // ---------------- Appointment details popup ----------------
+
+        [HttpGet]
+        public async Task<IActionResult> AppointmentDetails(int id)
+        {
+            var a = await _db.Appointments
+                .Include(x => x.Patient)
+                .Include(x => x.Doctor).ThenInclude(d => d.Clinic)
+                .Include(x => x.ApprovedByClinic)
+                .Include(x => x.Consultation)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (a == null) return NotFound();
+            return Json(AppointmentDetailsHelper.Build(a, "Admin"));
         }
     }
 }

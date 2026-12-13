@@ -32,6 +32,9 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
             return sb.ToString();
         }
 
+        // 16 random characters, same alphabet as temporary passwords
+        public static string NewRecoveryCode() => GenerateTemporaryPassword(16);
+
         public static string? ValidatePassword(string? password, string? confirmPassword)
         {
             if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
@@ -75,6 +78,12 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
             _ => "PatientDashboard"
         };
 
+        public const string PasswordStampClaim = "PasswordStamp";
+
+        // Changes whenever the password changes; a cookie with an old stamp is no longer accepted
+        public static string PasswordStamp(string passwordHash)
+            => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(passwordHash)))[..16];
+
         public static ClaimsPrincipal BuildPrincipal(User user)
         {
             var claims = new List<Claim>
@@ -82,7 +91,8 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
                 new(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new(ClaimTypes.Email, user.Email),
                 new(ClaimTypes.Name, GetDisplayName(user)),
-                new(ClaimTypes.Role, user.Role.ToString())
+                new(ClaimTypes.Role, user.Role.ToString()),
+                new(PasswordStampClaim, PasswordStamp(user.PasswordHash))
             };
             if (user.MustChangePassword)
                 claims.Add(new Claim("MustChangePassword", "true"));

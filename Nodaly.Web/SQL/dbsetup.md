@@ -23,7 +23,7 @@ Follow these steps to create the database:
 1. Open MySQL Workbench.
 2. Connect to your local MySQL Server.
 3. Open a new SQL query tab.
-4. Copy and execute the complete database creation script in Section 3.
+4. Copy and execute the database creation scripts in Section 3, skipping the upgrade scripts on a new installation.
 5. Execute the test account insertion script in Section 4.
 6. Configure the application's database connection string.
 
@@ -31,7 +31,7 @@ Follow these steps to create the database:
 
 ## 3. Complete Database Setup Script
 
-The following script creates the database, nine tables, primary keys, foreign keys, and indexes.
+The following script creates the database, ten tables, primary keys, foreign keys, and indexes.
 
 ### 3.1 Create and Select Database
 
@@ -62,7 +62,7 @@ CREATE TABLE Users (
 );
 ```
 
-**Upgrading an existing database.** If `Users` was created before this column existed, run this once instead of recreating the table:
+**Upgrading an existing database.** If `Users` was created before the `MustChangePassword` column existed, run this once instead of recreating the table:
 
 ```sql
 ALTER TABLE Users
@@ -178,7 +178,7 @@ CREATE TABLE Patients (
 
 ### 3.7 Doctor Schedules
 
-Stores the available working schedules of doctors.
+Stores doctor availability. A weekly schedule sets `DayOfWeek` and leaves `SpecificDate` empty, and can be limited by `EffectiveFrom` and `EffectiveUntil`. A one-off schedule sets `SpecificDate`, leaves `DayOfWeek` empty, and replaces the weekly schedule on that date. `IsActive` turns a schedule off without deleting it.
 
 ```sql
 CREATE TABLE DoctorSchedules (
@@ -187,9 +187,14 @@ CREATE TABLE DoctorSchedules (
     DayOfWeek ENUM(
         'Monday', 'Tuesday', 'Wednesday', 'Thursday',
         'Friday', 'Saturday', 'Sunday'
-    ) NOT NULL,
+    ) NULL,
+    SpecificDate DATE NULL,
     StartTime TIME NOT NULL,
     EndTime TIME NOT NULL,
+    SlotDurationMinutes INT NOT NULL DEFAULT 30,
+    EffectiveFrom DATE NULL,
+    EffectiveUntil DATE NULL,
+    IsActive TINYINT(1) NOT NULL DEFAULT 1,
 
     PRIMARY KEY (Id),
     KEY IX_DoctorSchedules_DoctorId (DoctorId),
@@ -198,6 +203,48 @@ CREATE TABLE DoctorSchedules (
         CHECK (StartTime < EndTime),
 
     CONSTRAINT FK_DoctorSchedules_Doctors
+        FOREIGN KEY (DoctorId)
+        REFERENCES Doctors (Id)
+        ON DELETE CASCADE
+);
+```
+
+**Upgrading an existing database.** If `DoctorSchedules` was created without these columns, run this once:
+
+```sql
+ALTER TABLE DoctorSchedules
+    MODIFY COLUMN DayOfWeek ENUM(
+        'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+        'Friday', 'Saturday', 'Sunday'
+    ) NULL,
+    ADD COLUMN SpecificDate DATE NULL,
+    ADD COLUMN SlotDurationMinutes INT NOT NULL DEFAULT 30,
+    ADD COLUMN EffectiveFrom DATE NULL,
+    ADD COLUMN EffectiveUntil DATE NULL,
+    ADD COLUMN IsActive TINYINT(1) NOT NULL DEFAULT 1;
+```
+
+### 3.7.1 Doctor Schedule Blocks
+
+Stores periods when a doctor cannot take appointments, such as leave or meetings. For an existing database without this table, run only this statement.
+
+```sql
+CREATE TABLE DoctorScheduleBlocks (
+    Id INT NOT NULL AUTO_INCREMENT,
+    DoctorId INT NOT NULL,
+    BlockDate DATE NOT NULL,
+    StartTime TIME NOT NULL,
+    EndTime TIME NOT NULL,
+    Reason VARCHAR(255) NULL,
+    CreatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    PRIMARY KEY (Id),
+    KEY IX_DoctorScheduleBlocks_DoctorDate (DoctorId, BlockDate),
+
+    CONSTRAINT CHK_DoctorScheduleBlocks_Time
+        CHECK (StartTime < EndTime),
+
+    CONSTRAINT FK_DoctorScheduleBlocks_Doctors
         FOREIGN KEY (DoctorId)
         REFERENCES Doctors (Id)
         ON DELETE CASCADE
@@ -299,7 +346,7 @@ USE clinic_db;
 SHOW TABLES;
 ```
 
-The database contains the following nine tables:
+The database contains the following ten tables:
 
 1. Users
 2. Admins
@@ -307,9 +354,10 @@ The database contains the following nine tables:
 4. Doctors
 5. Patients
 6. DoctorSchedules
-7. Appointments
-8. ConsultationRecords
-9. ActivityLogs
+7. DoctorScheduleBlocks
+8. Appointments
+9. ConsultationRecords
+10. ActivityLogs
 
 ---
 
@@ -323,7 +371,7 @@ The password hashes use the ASP.NET Core Identity V3 format with 100,000 PBKDF2-
 
 ### 4.1 Test Account Insertion Script
 
-Execute this complete script after creating all nine database tables.
+Execute this complete script after creating all ten database tables.
 
 ```sql
 USE clinic_db;

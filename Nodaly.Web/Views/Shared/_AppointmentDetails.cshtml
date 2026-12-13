@@ -1,0 +1,120 @@
+@* Appointment details popup. Any element with data-appt-url (a table row) opens it;
+   the details are fetched from the current controller's AppointmentDetails action,
+   so each role only receives what it is allowed to see. *@
+<dialog id="apptDialog" class="appt-dialog" aria-labelledby="apptTitle">
+    <div class="appt-head">
+        <div>
+            <h2 id="apptTitle">Appointment</h2>
+            <span id="apptStatus" class="badge"></span>
+        </div>
+        <button type="button" class="appt-close" id="apptClose" aria-label="Close">&times;</button>
+    </div>
+    <div class="appt-body" id="apptBody"></div>
+    <div class="appt-foot"><button type="button" id="apptDone">Close</button></div>
+</dialog>
+<script>
+    (function () {
+        var dlg = document.getElementById('apptDialog');
+        var body = document.getElementById('apptBody');
+        var title = document.getElementById('apptTitle');
+        var status = document.getElementById('apptStatus');
+        if (!dlg) return;
+
+        function el(tag, cls, text) {
+            var e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text !== undefined && text !== null) e.textContent = text;
+            return e;
+        }
+        function row(parent, label, value, sub) {
+            if (value === undefined || value === null || value === '') return;
+            var r = el('div', 'appt-row');
+            r.appendChild(el('div', 'appt-label', label));
+            var v = el('div', 'appt-value', value);
+            if (sub) v.appendChild(el('div', 'appt-sub', sub));
+            r.appendChild(v);
+            parent.appendChild(r);
+        }
+        function section(name) {
+            var s = el('div', 'appt-section');
+            s.appendChild(el('h3', null, name));
+            body.appendChild(s);
+            return s;
+        }
+
+        function render(d) {
+            body.textContent = '';
+            status.className = d.statusClass;
+            status.textContent = d.status;
+
+            var when = section('When');
+            row(when, 'Date', d.date, d.weekday);
+            row(when, 'Time', d.time);
+            row(when, 'Reason for visit', d.reason);
+
+            if (d.patient) {
+                var p = section('Patient');
+                row(p, 'Name', d.patient.name, 'ID #' + d.patient.id);
+                row(p, 'Age / sex', d.patient.age + ' years · ' + d.patient.sex);
+                row(p, 'Contact', d.patient.contact);
+            }
+            if (d.doctor) {
+                var o = section('Doctor');
+                row(o, 'Name', d.doctor.name, d.doctor.specialization);
+                row(o, 'Clinic', d.doctor.clinic, d.doctor.clinicAddress);
+                row(o, 'Contact', d.doctor.contact);
+            }
+
+            var h = section('History');
+            row(h, 'Requested', d.requested);
+            row(h, 'Approved by', d.approvedBy);
+
+            var c = section('Consultation record');
+            if (d.record) {
+                row(c, 'Consultation date', d.record.date);
+                row(c, 'Diagnosis', d.record.diagnosis);
+                row(c, 'Treatment notes', d.record.notes);
+            } else if (d.canSeeRecord) {
+                row(c, 'Status', 'No record has been saved yet.');
+            } else {
+                row(c, 'Status', d.recordSaved ? 'Saved (the content is private to the doctor and patient)' : 'Not saved yet');
+            }
+        }
+
+        function open(url) {
+            body.textContent = '';
+            body.appendChild(el('p', 'appt-msg', 'Loading...'));
+            title.textContent = 'Appointment';
+            status.className = 'badge';
+            status.textContent = '';
+            if (!dlg.open) dlg.showModal();
+
+            fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(render)
+                .catch(function () {
+                    body.textContent = '';
+                    body.appendChild(el('p', 'appt-msg', 'The details could not be loaded. Please try again.'));
+                });
+        }
+
+        // Clicks on buttons, links and forms inside a row keep their own job
+        var IGNORE = 'a, button, form, input, select, textarea, label';
+        document.addEventListener('click', function (e) {
+            var r = e.target.closest('[data-appt-url]');
+            if (!r || e.target.closest(IGNORE)) return;
+            open(r.getAttribute('data-appt-url'));
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            var r = e.target.closest && e.target.closest('[data-appt-url]');
+            if (!r || e.target !== r) return;
+            e.preventDefault();
+            open(r.getAttribute('data-appt-url'));
+        });
+
+        document.getElementById('apptClose').addEventListener('click', function () { dlg.close(); });
+        document.getElementById('apptDone').addEventListener('click', function () { dlg.close(); });
+        dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });   // click on the backdrop
+    })();
+</script>
