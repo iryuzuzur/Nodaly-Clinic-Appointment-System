@@ -1,0 +1,49 @@
+@{
+    ViewData["Title"] = "My Appointments";
+    var rows = (List<Appointment>)ViewBag.Rows;
+}
+
+<div class="page-head">
+    <div>
+        <h1>My appointments</h1>
+        <p>Track the status of your requests. You can cancel pending or approved appointments.</p>
+    </div>
+    <a class="btn" asp-action="RequestAppointment">Request appointment</a>
+</div>
+
+<partial name="_StatusTabs" />
+
+<section class="panel" style="margin-top:12px">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No appointments found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date &amp; time</th><th>Doctor</th><th>Clinic</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var a in rows)
+                    {
+                        <tr>
+                            <td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td>
+                            <td>@a.Doctor.FullName<div class="muted small">@a.Doctor.Specialization</div></td>
+                            <td>@a.Doctor.Clinic.ClinicName</td>
+                            <td>@a.Reason</td>
+                            <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
+                            <td>
+                                @if (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
+                                {
+                                    <form asp-action="Cancel" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Cancel this appointment?');">
+                                        <button class="btn btn-sm btn-danger">Cancel</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

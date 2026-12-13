@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "My Profile";
+    var a = (Admin)ViewBag.A;
+}
+
+<div class="page-head">
+    <div>
+        <h1>My profile</h1>
+        <p>Admin ID #@a.Id · @a.User.Email</p>
+    </div>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="msg msg-err" role="alert">@ViewBag.Error</div>
+}
+
+<section class="panel">
+    <div class="panel-body">
+        <form asp-action="Profile" method="post">
+            <div class="form-grid">
+                <div class="field full">
+                    <label for="fullName">Full name</label>
+                    <input id="fullName" type="text" name="fullName" class="input" value="@a.FullName" required maxlength="100" />
+                </div>
+                <div class="field full">
+                    <label for="email">Email</label>
+                    <input id="email" class="input" value="@a.User.Email" readonly disabled />
+                    <div class="muted small">This is your login email.</div>
+                </div>
+            </div>
+            <div class="form-actions"><button class="btn" type="submit">Save changes</button></div>
+        </form>
+    </div>
+</section>

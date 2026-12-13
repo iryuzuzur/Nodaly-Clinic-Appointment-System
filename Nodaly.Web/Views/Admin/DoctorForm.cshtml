@@ -1,0 +1,92 @@
+﻿@{
+    var mode = (string)ViewBag.Mode;
+    var create = mode == "Create";
+    ViewData["Title"] = create ? "Add Doctor" : "Edit Doctor";
+    ViewData["Nav"] = "Doctors";
+    Doctor? d = ViewBag.D;
+    var email = (string?)ViewBag.Email ?? "";
+    var clinics = ViewBag.Clinics as List<Clinic> ?? new List<Clinic>();
+}
+
+<div class="page-head">
+    <div>
+        <h1>@(create ? "Add doctor" : "Edit doctor")</h1>
+        <p>@(create ? "Creates the doctor's profile and a sign-in account." : "Update the doctor's profile details.")</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Doctors">Back to doctors</a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="msg msg-err" role="alert">@ViewBag.Error</div>
+}
+
+<section class="panel">
+    <div class="panel-body">
+        <form method="post" asp-action="@(create ? "DoctorCreate" : "DoctorEdit")" asp-route-id="@(create ? null : d?.Id)">
+            <div class="form-grid">
+                <div class="field full">
+                    <label for="fullName">Full name</label>
+                    <input id="fullName" name="fullName" class="input" value="@d?.FullName" required maxlength="100" />
+                </div>
+
+                <div class="field">
+                    <label for="email">Email address</label>
+                    @if (create)
+                    {
+                        <input id="email" type="email" name="email" class="input" value="@email" required maxlength="150" />
+                    }
+                    else
+                    {
+                        <input id="email" class="input" value="@email" disabled />
+                    }
+                </div>
+                <div class="field">
+                    <label for="contactNumber">Contact number</label>
+                    <input id="contactNumber" type="tel" name="contactNumber" class="input" value="@d?.ContactNumber" required maxlength="20" />
+                </div>
+
+                <div class="field">
+                    <label for="specialization">Specialization</label>
+                    <input id="specialization" name="specialization" class="input" value="@d?.Specialization" required maxlength="100" />
+                </div>
+                <div class="field">
+                    <label for="licenseNumber">License number</label>
+                    <input id="licenseNumber" name="licenseNumber" class="input" value="@d?.LicenseNumber" required maxlength="50" />
+                </div>
+
+                <div class="field full">
+                    <label for="clinicId">Clinic</label>
+                    @if (create)
+                    {
+                        <select id="clinicId" name="clinicId" class="select" required>
+                            <option value="">Select clinic</option>
+                            @foreach (var c in clinics)
+                            {
+                                <option value="@c.Id" selected="@(d != null && d.ClinicId == c.Id)">@c.ClinicName</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <input id="clinicId" class="input" value="@d?.Clinic.ClinicName" disabled />
+                    }
+                </div>
+
+                @if (create)
+                {
+                    <div class="field full">
+                        <label for="password">Temporary password</label>
+                        <input id="password" type="password" name="password" class="input" required minlength="8" autocomplete="new-password" />
+                        <div class="muted small" style="margin-top:4px">At least 8 characters. Give it to the doctor so they can sign in.</div>
+                    </div>
+                }
+            </div>
+
+            <div class="form-actions">
+                <button class="btn" type="submit">@(create ? "Add doctor" : "Save changes")</button>
+                <a class="btn btn-outline" asp-action="Doctors">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>

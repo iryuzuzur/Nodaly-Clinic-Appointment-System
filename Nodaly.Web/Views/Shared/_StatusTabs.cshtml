@@ -1,0 +1,12 @@
+@{
+    var cur = (string?)ViewBag.Status ?? "";
+    var act = (string)ViewContext.RouteData.Values["action"]!;
+    var tabs = (string[]?)ViewData["Tabs"] ?? new[] { "Pending", "Approved", "Completed", "Cancelled" };
+}
+<div class="tabs">
+    <a class="@(cur == "" ? "tab on" : "tab")" asp-action="@act">All</a>
+    @foreach (var t in tabs)
+    {
+        <a class="@(cur == t ? "tab on" : "tab")" asp-action="@act" asp-route-status="@t">@t</a>
+    }
+</div>

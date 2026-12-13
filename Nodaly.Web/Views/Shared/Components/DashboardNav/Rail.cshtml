@@ -1,0 +1,8 @@
+@model Nodaly_Clinic_Appointment_System.Models.ViewModels.DashboardNavViewModel
+<nav class="rail-nav" aria-label="Shortcuts">
+    @foreach (var item in Model.Items)
+    {
+        <a class="rail-item @(item.IsActive ? "active" : "")" asp-controller="@Model.Role" asp-action="@item.Action"
+           title="@item.Label" aria-hidden="true" tabindex="-1"><i class="bi @item.Icon" aria-hidden="true"></i></a>
+    }
+</nav>

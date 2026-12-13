@@ -1,0 +1,56 @@
+@{
+    ViewData["Title"] = "My Appointments";
+    var rows = (List<Appointment>)ViewBag.Rows;
+}
+
+<div class="page-head">
+    <div>
+        <h1>My appointments</h1>
+        <p>Open an approved appointment to write the consultation record, then mark it completed.</p>
+    </div>
+</div>
+
+<partial name="_StatusTabs" />
+
+<section class="panel" style="margin-top:12px">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No appointments found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date &amp; time</th><th>Patient</th><th>Reason</th><th>Status</th><th>Record</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var a in rows)
+                    {
+                        <tr>
+                            <td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td>
+                            <td>@a.Patient.FullName<div class="muted small">ID #@a.PatientId</div></td>
+                            <td>@a.Reason</td>
+                            <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
+                            <td>@(a.Consultation != null ? "Saved" : "—")</td>
+                            <td>
+                                <div class="actions">
+                                    @if (a.Status == AppointmentStatus.Approved || a.Status == AppointmentStatus.Completed)
+                                    {
+                                        <a class="btn btn-sm @(a.Status == AppointmentStatus.Approved ? "" : "btn-outline")" asp-action="Consultation" asp-route-id="@a.Id">
+                                            @(a.Consultation == null ? "Write record" : "Open record")
+                                        </a>
+                                    }
+                                    @if (a.Status == AppointmentStatus.Approved && a.Consultation != null)
+                                    {
+                                        <form asp-action="Complete" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Mark this appointment as completed?');">
+                                            <button class="btn btn-sm btn-outline">Mark completed</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "Patients";
+    var rows = (List<Patient>)ViewBag.Rows;
+    var q = (string?)ViewBag.Q ?? "";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Patients</h1>
+        <p>View-only list of patient records.</p>
+    </div>
+</div>
+
+<form method="get" class="toolbar">
+    <input type="text" name="q" value="@q" class="input" placeholder="Search by name or patient ID" />
+    <button class="btn btn-sm">Search</button>
+    <a class="btn btn-sm btn-outline" asp-action="Patients">Reset</a>
+</form>
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No patients found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Age</th><th>Contact</th><th>Address</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var p in rows)
+                    {
+                        <tr>
+                            <td>#@p.Id</td>
+                            <td><strong>@p.FullName</strong><div class="muted small">@p.User.Email</div></td>
+                            <td>@p.Sex</td>
+                            <td>@UiHelper.Age(p.Birthdate)</td>
+                            <td>@p.ContactNumber</td>
+                            <td>@p.Address</td>
+                            <td><span class="@(p.User.IsActive ? "badge badge-ok" : "badge badge-off")">@(p.User.IsActive ? "Active" : "Archived")</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

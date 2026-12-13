@@ -1,0 +1,83 @@
+@{
+    var mode = (string)ViewBag.Mode;
+    var create = mode == "Create";
+    ViewData["Title"] = create ? "Add Patient" : "Edit Patient";
+    ViewData["Nav"] = "Patients";
+    Patient? p = ViewBag.P;
+    var email = (string?)ViewBag.Email ?? "";
+}
+
+<div class="page-head">
+    <div>
+        <h1>@(create ? "Add patient" : "Edit patient")</h1>
+        <p>@(create ? "Creates the patient's record and a sign-in account." : "Update the patient's basic details.")</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Patients">Back to patients</a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="msg msg-err" role="alert">@ViewBag.Error</div>
+}
+
+<section class="panel">
+    <div class="panel-body">
+        <form method="post" asp-action="@(create ? "PatientCreate" : "PatientEdit")" asp-route-id="@(create ? null : p?.Id)">
+            <div class="form-grid">
+                <div class="field full">
+                    <label for="fullName">Full name</label>
+                    <input id="fullName" name="fullName" class="input" value="@p?.FullName" required maxlength="100" />
+                </div>
+
+                <div class="field">
+                    <label for="email">Email address</label>
+                    @if (create)
+                    {
+                        <input id="email" type="email" name="email" class="input" value="@email" required maxlength="150" />
+                    }
+                    else
+                    {
+                        <input id="email" class="input" value="@email" disabled />
+                    }
+                </div>
+                <div class="field">
+                    <label for="contactNumber">Contact number</label>
+                    <input id="contactNumber" type="tel" name="contactNumber" class="input" value="@p?.ContactNumber" required maxlength="20" />
+                </div>
+
+                <div class="field">
+                    <label for="birthdate">Birthdate</label>
+                    <input id="birthdate" type="date" name="birthdate" class="input"
+                           value="@(p != null && p.Birthdate != default ? p.Birthdate.ToString("yyyy-MM-dd") : "")" required />
+                </div>
+                <div class="field">
+                    <label for="sex">Sex</label>
+                    <select id="sex" name="sex" class="select" required>
+                        <option value="">Select sex</option>
+                        <option value="Male" selected="@(p?.Sex == "Male")">Male</option>
+                        <option value="Female" selected="@(p?.Sex == "Female")">Female</option>
+                    </select>
+                </div>
+
+                <div class="field full">
+                    <label for="address">Complete address</label>
+                    <textarea id="address" name="address" class="textarea" required maxlength="250">@p?.Address</textarea>
+                </div>
+
+                @if (create)
+                {
+                    <div class="field full">
+                        <label for="password">Temporary password</label>
+                        <input id="password" type="password" name="password" class="input" required minlength="8" autocomplete="new-password" />
+                        <div class="muted small" style="margin-top:4px">At least 8 characters. Give it to the patient so they can sign in.</div>
+                    </div>
+                }
+            </div>
+
+            <div class="form-actions">
+                <button class="btn" type="submit">@(create ? "Add patient" : "Save changes")</button>
+                <a class="btn btn-outline" asp-action="Patients">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>

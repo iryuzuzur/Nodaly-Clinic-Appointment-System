@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Book Walk-in";
+    ViewData["Walkin"] = true;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Book a walk-in</h1>
+        <p>Book an appointment for a patient with one of your doctors.</p>
+    </div>
+</div>
+
+<form method="get" class="toolbar">
+    <input name="find" class="input" placeholder="Other patient: ID or email" required />
+    <button class="btn btn-sm">Find patient</button>
+</form>
+
+<partial name="_BookingPicker" />
