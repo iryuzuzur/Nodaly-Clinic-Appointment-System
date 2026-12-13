@@ -44,6 +44,10 @@
 {
     <div class="msg msg-err">@d.FullName has no schedule and cannot be booked. <a asp-action="Schedule" asp-route-id="@d.Id">Set schedule</a></div>
 }
+@foreach (var x in (List<(Doctor Doctor, int Count)>)ViewBag.ScheduleReview)
+{
+    <div class="msg msg-err">@x.Count appointment(s) with @x.Doctor.FullName no longer fit the doctor's availability. <a asp-action="Schedule" asp-route-id="@x.Doctor.Id">Review schedule</a></div>
+}
 
 <div class="two-col">
     <section class="panel">

@@ -68,10 +68,11 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.Slots = null;
             if (doctorId.HasValue)
             {
-                ViewBag.Schedules = await _db.DoctorSchedules.Where(s => s.DoctorId == doctorId.Value)
-                    .OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartTime).ToListAsync();
+                var view = await ScheduleHelper.GetPublicViewAsync(_db, doctorId.Value);
+                ViewBag.Schedules = view.Schedules;
+                ViewBag.Blocks = view.Blocks;
                 if (date.HasValue)
-                    ViewBag.Slots = await ScheduleHelper.GetOpenSlotsAsync(_db, doctorId.Value, date.Value, SlotMinutes);
+                    ViewBag.Slots = await ScheduleHelper.GetOpenSlotsAsync(_db, doctorId.Value, date.Value);
             }
             return View();
         }
@@ -79,7 +80,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> RequestAppointment(int doctorId, DateOnly date, TimeOnly time, string? reason)
         {
-            var (appt, error) = await ScheduleHelper.BookAsync(_db, _patient.Id, doctorId, date, time, reason, SlotMinutes);
+            var (appt, error) = await ScheduleHelper.BookAsync(_db, _patient.Id, doctorId, date, time, reason);
             if (error != null)
                 return Fail(error, nameof(RequestAppointment), new { doctorId, date = date.ToString("yyyy-MM-dd") });
 

@@ -65,7 +65,17 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.PendingDoctors = await _db.Doctors.CountAsync(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Pending);
             ViewBag.Patients = await ClinicPatients().CountAsync(p => p.User.IsActive);
             ViewBag.PendingDoctorList = await _db.Doctors.Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Pending).ToListAsync();
-            ViewBag.NoSchedule = await _db.Doctors.Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved && !d.Schedules.Any()).ToListAsync();
+            ViewBag.NoSchedule = await _db.Doctors.Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved && !d.Schedules.Any(s => s.IsActive)).ToListAsync();
+
+            var review = new List<(Doctor Doctor, int Count)>();
+            var approvedDoctors = await _db.Doctors
+                .Where(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved).ToListAsync();
+            foreach (var doc in approvedDoctors)
+            {
+                var n = (await ScheduleHelper.GetAffectedAppointmentsAsync(_db, doc.Id)).Count;
+                if (n > 0) review.Add((doc, n));
+            }
+            ViewBag.ScheduleReview = review;
 
             ViewBag.NeedsReview = await appts.Include(a => a.Patient).Include(a => a.Doctor)
                 .Where(a => a.Status == AppointmentStatus.Pending)
@@ -134,7 +144,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.Appt = a;
             ViewBag.Date = date;
             ViewBag.Slots = date.HasValue
-                ? await ScheduleHelper.GetOpenSlotsAsync(_db, a.DoctorId, date.Value, SlotMinutes, a.Id)
+                ? await ScheduleHelper.GetOpenSlotsAsync(_db, a.DoctorId, date.Value, a.Id)
                 : null;
             return View();
         }
@@ -147,7 +157,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             if (a.Status != AppointmentStatus.Pending && a.Status != AppointmentStatus.Approved)
                 return Fail("Only pending or approved appointments can be rescheduled.", nameof(Requests));
 
-            var error = await ScheduleHelper.RescheduleAsync(_db, a, date, time, SlotMinutes);
+            var error = await ScheduleHelper.RescheduleAsync(_db, a, date, time);
             if (error != null) return Fail(error, nameof(Reschedule), new { id, date = date.ToString("yyyy-MM-dd") });
 
             await LogAsync($"Rescheduled appointment #{a.Id} to {date:yyyy-MM-dd} {time:HH:mm}", "Appointments", a.Id);
@@ -185,7 +195,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             Appointment? appt = null;
             if (error == null)
                 (appt, error) = await ScheduleHelper.BookAsync(_db, patientId, doctorId, date, time, reason,
-                    SlotMinutes, approveNow ? _clinic.Id : null);
+                    approveNow ? _clinic.Id : null);
 
             if (error != null)
             {
@@ -210,9 +220,13 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.Slots = null;
             if (doctorId.HasValue && date.HasValue)
             {
-                ViewBag.Slots = await ScheduleHelper.GetOpenSlotsAsync(_db, doctorId.Value, date.Value, SlotMinutes);
-                ViewBag.Schedules = await _db.DoctorSchedules.Where(s => s.DoctorId == doctorId.Value)
-                    .OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartTime).ToListAsync();
+                ViewBag.Slots = await ScheduleHelper.GetOpenSlotsAsync(_db, doctorId.Value, date.Value);
+            }
+            if (doctorId.HasValue)
+            {
+                var view = await ScheduleHelper.GetPublicViewAsync(_db, doctorId.Value);
+                ViewBag.Schedules = view.Schedules;
+                ViewBag.Blocks = view.Blocks;
             }
         }
 
@@ -326,7 +340,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             return Done("Patient record updated.", nameof(Patients));
         }
 
-        // ---------------- Doctors: approval + weekly schedules ----------------
+        // ---------------- Doctors: approval + schedules ----------------
 
         public async Task<IActionResult> Doctors()
         {
@@ -359,33 +373,46 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
         public async Task<IActionResult> Schedule(int id)
         {
-            var d = await _db.Doctors.Include(x => x.Schedules)
+            var d = await _db.Doctors.Include(x => x.Schedules).Include(x => x.ScheduleBlocks)
                 .FirstOrDefaultAsync(x => x.Id == id && x.ClinicId == _clinic.Id);
             if (d == null) return NotFound();
             ViewBag.Doctor = d;
-            ViewBag.SlotMinutes = SlotMinutes;
+            ViewBag.SlotMinutes = SlotMinutes;   // default length offered in the form
+            ViewBag.Affected = await ScheduleHelper.GetAffectedAppointmentsAsync(_db, d.Id);
             return View();
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> AddSchedule(int doctorId, string day, TimeOnly startTime, TimeOnly endTime)
+        public async Task<IActionResult> AddSchedule(int doctorId, string? type, string? day, DateOnly? specificDate,
+            TimeOnly startTime, TimeOnly endTime, int slotMinutes, DateOnly? effectiveFrom, DateOnly? effectiveUntil)
         {
-            var d = await _db.Doctors.Include(x => x.Schedules)
-                .FirstOrDefaultAsync(x => x.Id == doctorId && x.ClinicId == _clinic.Id);
+            var d = await _db.Doctors.FirstOrDefaultAsync(x => x.Id == doctorId && x.ClinicId == _clinic.Id);
             if (d == null) return NotFound();
 
-            if (!Enum.TryParse<DayOfWeek>(day, out var dow))
-                return Fail("Please choose a day.", nameof(Schedule), new { id = doctorId });
-            if (startTime >= endTime)
-                return Fail("The start time must be earlier than the end time.", nameof(Schedule), new { id = doctorId });
-            if (d.Schedules.Any(s => s.DayOfWeek == dow && startTime < s.EndTime && endTime > s.StartTime))
-                return Fail("That time overlaps an existing schedule on the same day.", nameof(Schedule), new { id = doctorId });
+            var (s, error) = await ScheduleHelper.AddScheduleAsync(_db, d.Id,
+                new ScheduleInput(type, day, specificDate, startTime, endTime, slotMinutes, effectiveFrom, effectiveUntil));
+            if (error != null) return Fail(error, nameof(Schedule), new { id = doctorId });
 
-            var slot = new DoctorSchedule { DoctorId = d.Id, DayOfWeek = dow, StartTime = startTime, EndTime = endTime };
-            _db.DoctorSchedules.Add(slot);
-            await _db.SaveChangesAsync();
-            await LogAsync($"Added schedule for {d.FullName}: {dow} {startTime:HH:mm}-{endTime:HH:mm}", "DoctorSchedules", slot.Id);
-            return Done("Schedule added.", nameof(Schedule), new { id = doctorId });
+            var what = s!.SpecificDate != null ? $"{s.SpecificDate:yyyy-MM-dd}" : s.DayOfWeek.ToString();
+            await LogAsync($"Added schedule for {d.FullName}: {what} {startTime:HH:mm}-{endTime:HH:mm}", "DoctorSchedules", s.Id);
+            return Done("Availability added.", nameof(Schedule), new { id = doctorId });
+        }
+
+        // Turns a schedule off or on without deleting it
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleSchedule(int id)
+        {
+            var s = await _db.DoctorSchedules.Include(x => x.Doctor)
+                .FirstOrDefaultAsync(x => x.Id == id && x.Doctor.ClinicId == _clinic.Id);
+            if (s == null) return NotFound();
+
+            var turnOn = !s.IsActive;
+            var error = await ScheduleHelper.SetActiveAsync(_db, s, turnOn);
+            if (error != null) return Fail(error, nameof(Schedule), new { id = s.DoctorId });
+
+            await LogAsync($"{(turnOn ? "Turned on" : "Turned off")} a schedule of {s.Doctor.FullName}", "DoctorSchedules", s.Id);
+            var note = turnOn ? "" : await ScheduleHelper.AffectedNoteAsync(_db, s.DoctorId);
+            return Done((turnOn ? "Schedule turned on." : "Schedule turned off.") + note, nameof(Schedule), new { id = s.DoctorId });
         }
 
         [HttpPost, ValidateAntiForgeryToken]
@@ -399,7 +426,38 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             _db.DoctorSchedules.Remove(s);
             await _db.SaveChangesAsync();
             await LogAsync($"Removed a schedule of {s.Doctor.FullName}", "DoctorSchedules", id);
-            return Done("Schedule removed.", nameof(Schedule), new { id = doctorId });
+            return Done("Schedule removed." + await ScheduleHelper.AffectedNoteAsync(_db, doctorId),
+                nameof(Schedule), new { id = doctorId });
+        }
+
+        // Blocked period: hospital duty, meeting, leave... removed from the bookable slots
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddBlock(int doctorId, DateOnly blockDate, TimeOnly startTime, TimeOnly endTime,
+            string? reason, bool allDay)
+        {
+            var d = await _db.Doctors.FirstOrDefaultAsync(x => x.Id == doctorId && x.ClinicId == _clinic.Id);
+            if (d == null) return NotFound();
+
+            var (b, error) = await ScheduleHelper.AddBlockAsync(_db, d.Id, blockDate, startTime, endTime, reason, allDay);
+            if (error != null) return Fail(error, nameof(Schedule), new { id = doctorId });
+
+            await LogAsync($"Blocked time for {d.FullName}: {blockDate:yyyy-MM-dd} {b!.StartTime:HH:mm}-{b.EndTime:HH:mm}", "DoctorScheduleBlocks", b.Id);
+            return Done("Blocked period added." + await ScheduleHelper.AffectedNoteAsync(_db, d.Id),
+                nameof(Schedule), new { id = doctorId });
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteBlock(int id)
+        {
+            var b = await _db.DoctorScheduleBlocks.Include(x => x.Doctor)
+                .FirstOrDefaultAsync(x => x.Id == id && x.Doctor.ClinicId == _clinic.Id);
+            if (b == null) return NotFound();
+
+            var doctorId = b.DoctorId;
+            _db.DoctorScheduleBlocks.Remove(b);
+            await _db.SaveChangesAsync();
+            await LogAsync($"Removed a blocked period of {b.Doctor.FullName}", "DoctorScheduleBlocks", id);
+            return Done("Blocked period removed.", nameof(Schedule), new { id = doctorId });
         }
 
         // ---------------- Profile ----------------

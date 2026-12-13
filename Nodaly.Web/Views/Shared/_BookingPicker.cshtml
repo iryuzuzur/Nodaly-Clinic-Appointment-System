@@ -6,6 +6,7 @@
     DateOnly? date = ViewBag.Date;
     var slots = (List<TimeOnly>?)ViewBag.Slots;
     var schedules = (List<DoctorSchedule>?)ViewBag.Schedules;
+    var blocks = (List<DoctorScheduleBlock>?)ViewBag.Blocks ?? new List<DoctorScheduleBlock>();
     var walkin = ViewData["Walkin"] as bool? ?? false;
     var patients = walkin ? (List<Patient>)ViewBag.Patients : new List<Patient>();
     int? patientId = walkin ? (int?)ViewBag.PatientId : null;
@@ -58,8 +59,10 @@
 
 @if (doctorId.HasValue && schedules != null)
 {
+    var weeklyList = schedules.Where(s => s.SpecificDate == null).ToList();
+    var dateList = schedules.Where(s => s.SpecificDate != null).Take(8).ToList();
     <section class="panel">
-        <div class="panel-head"><h2>Weekly availability</h2></div>
+        <div class="panel-head"><h2>Doctor availability</h2></div>
         @if (schedules.Count == 0)
         {
             <div class="empty">This doctor has no availability schedule yet.</div>
@@ -67,9 +70,29 @@
         else
         {
             <div class="panel-body">
-                @foreach (var s in schedules)
+                @if (weeklyList.Count > 0)
                 {
-                    <span class="badge badge-info" style="margin:0 6px 6px 0">@s.DayOfWeek @UiHelper.Time(s.StartTime) – @UiHelper.Time(s.EndTime)</span>
+                    <div class="muted small" style="margin-bottom:6px">Every week</div>
+                    foreach (var s in weeklyList)
+                    {
+                        <span class="badge badge-info" style="margin:0 6px 6px 0">@s.DayOfWeek @UiHelper.Time(s.StartTime) – @UiHelper.Time(s.EndTime)@(s.EffectiveFrom != null || s.EffectiveUntil != null ? " · " + UiHelper.Effective(s.EffectiveFrom, s.EffectiveUntil).ToLower() : "")</span>
+                    }
+                }
+                @if (dateList.Count > 0)
+                {
+                    <div class="muted small" style="margin:8px 0 6px">Specific dates (replace the weekly schedule that day)</div>
+                    foreach (var s in dateList)
+                    {
+                        <span class="badge badge-ok" style="margin:0 6px 6px 0">@UiHelper.Date(s.SpecificDate!.Value) @UiHelper.Time(s.StartTime) – @UiHelper.Time(s.EndTime)</span>
+                    }
+                }
+                @if (blocks.Count > 0)
+                {
+                    <div class="muted small" style="margin:8px 0 6px">Not available</div>
+                    foreach (var bl in blocks.Take(8))
+                    {
+                        <span class="badge badge-warn" style="margin:0 6px 6px 0">@UiHelper.Date(bl.BlockDate) @(bl.StartTime == new TimeOnly(0, 0) && bl.EndTime >= new TimeOnly(23, 59) ? "all day" : UiHelper.Time(bl.StartTime) + " – " + UiHelper.Time(bl.EndTime))@(string.IsNullOrWhiteSpace(bl.Reason) ? "" : " · " + bl.Reason)</span>
+                    }
                 }
             </div>
         }
@@ -82,7 +105,14 @@
         <div class="panel-head"><h2>2. Pick a time on @UiHelper.Date(date.Value)</h2></div>
         @if (slots == null || slots.Count == 0)
         {
-            <div class="empty">No open times on that date. Try another date.</div>
+            var dayBlocks = blocks.Where(x => x.BlockDate == date.Value).ToList();
+            <div class="empty">
+                No open times on that date. Try another date.
+                @if (dayBlocks.Count > 0)
+                {
+                    <div class="muted small" style="margin-top:6px">The doctor is unavailable on this date@(dayBlocks.Any(x => !string.IsNullOrWhiteSpace(x.Reason)) ? ": " + string.Join(", ", dayBlocks.Where(x => !string.IsNullOrWhiteSpace(x.Reason)).Select(x => x.Reason)) : "").</div>
+                }
+            </div>
         }
         else
         {

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using Nodaly_Clinic_Appointment_System.Data;
+using Nodaly_Clinic_Appointment_System.Helpers;
 using Nodaly_Clinic_Appointment_System.Models.Nodaly;
 
 namespace Nodaly_Clinic_Appointment_System.Controllers
@@ -73,8 +74,12 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         {
             var today = DateOnly.FromDateTime(DateTime.Now);
             ViewBag.Doctor = _doctor;
-            ViewBag.Schedules = await _db.DoctorSchedules.Where(s => s.DoctorId == _doctor.Id)
-                .OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartTime).ToListAsync();
+            ViewBag.Schedules = (await _db.DoctorSchedules.Where(s => s.DoctorId == _doctor.Id).ToListAsync())
+                .OrderBy(s => UiHelper.DayOrder(s.DayOfWeek)).ThenBy(s => s.SpecificDate).ThenBy(s => s.StartTime)
+                .ToList();
+            ViewBag.Blocks = await _db.DoctorScheduleBlocks.Where(b => b.DoctorId == _doctor.Id && b.BlockDate >= today)
+                .OrderBy(b => b.BlockDate).ThenBy(b => b.StartTime).ToListAsync();
+            ViewBag.Affected = await ScheduleHelper.GetAffectedAppointmentsAsync(_db, _doctor.Id);
             ViewBag.Booked = await MyAppointments().Include(a => a.Patient)
                 .Where(a => a.AppointmentDate >= today &&
                             (a.Status == AppointmentStatus.Approved || a.Status == AppointmentStatus.Pending))

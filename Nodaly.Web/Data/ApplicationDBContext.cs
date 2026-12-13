@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Nodaly_Clinic_Appointment_System.Models.Nodaly;
 
 namespace Nodaly_Clinic_Appointment_System.Data
@@ -16,6 +16,7 @@ namespace Nodaly_Clinic_Appointment_System.Data
         public DbSet<Doctor> Doctors { get; set; }
         public DbSet<Patient> Patients { get; set; }
         public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
+        public DbSet<DoctorScheduleBlock> DoctorScheduleBlocks { get; set; }
         public DbSet<Appointment> Appointments { get; set; }
         public DbSet<ConsultationRecord> ConsultationRecords { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
@@ -84,6 +85,15 @@ namespace Nodaly_Clinic_Appointment_System.Data
                  .OnDelete(DeleteBehavior.Cascade);
             });
 
+            modelBuilder.Entity<DoctorScheduleBlock>(e =>
+            {
+                e.HasIndex(b => new { b.DoctorId, b.BlockDate });
+                e.HasOne(b => b.Doctor)
+                 .WithMany(d => d.ScheduleBlocks)
+                 .HasForeignKey(b => b.DoctorId)
+                 .OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<Appointment>(e =>
             {
                 e.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
@@ -124,4 +134,4 @@ namespace Nodaly_Clinic_Appointment_System.Data
             });
         }
     }
-}
+}

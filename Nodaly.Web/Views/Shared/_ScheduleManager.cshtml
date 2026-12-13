@@ -1,0 +1,300 @@
+@* Shared by Clinic/Schedule and Admin/Schedule: manage one doctor's weekly schedules,
+   one-off dates and blocked periods. Forms post to the current controller. *@
+@{
+    var d = (Doctor)ViewBag.Doctor;
+    int defaultMinutes = ViewBag.SlotMinutes;
+    var affected = (List<AffectedAppointment>)ViewBag.Affected;
+    var today = DateOnly.FromDateTime(DateTime.Now);
+    var minDate = today.ToString("yyyy-MM-dd");
+    var canReschedule = User.IsInRole("Clinic");
+
+    var weekly = d.Schedules.Where(s => s.SpecificDate == null)
+        .OrderBy(s => UiHelper.DayOrder(s.DayOfWeek)).ThenBy(s => s.StartTime).ThenBy(s => s.EffectiveFrom).ToList();
+    var oneOff = d.Schedules.Where(s => s.SpecificDate != null && s.SpecificDate >= today)
+        .OrderBy(s => s.SpecificDate).ThenBy(s => s.StartTime).ToList();
+    var blocks = d.ScheduleBlocks.Where(b => b.BlockDate >= today)
+        .OrderBy(b => b.BlockDate).ThenBy(b => b.StartTime).ToList();
+}
+
+<div class="page-head">
+    <div>
+        <h1>@d.FullName</h1>
+        <p>@d.Specialization · patients can only book times that sit inside the availability below and are not blocked or already taken.</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Doctors">Back to doctors</a>
+</div>
+
+@if (affected.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Appointments needing review <span class="badge badge-warn">@affected.Count</span></h2></div>
+        <div class="panel-body">
+            <p class="muted small" style="margin:0 0 10px">
+                These appointments no longer fit this doctor's availability. Nothing was cancelled or moved automatically.
+                @(canReschedule ? "Reschedule each one, or cancel it from Appointment Requests." : "The clinic can reschedule or cancel them.")
+            </p>
+        </div>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>When</th><th>Patient</th><th>Status</th><th>Why</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var x in affected)
+            {
+                <tr>
+                    <td>@UiHelper.Date(x.Appointment.AppointmentDate)<div class="muted small">@UiHelper.Time(x.Appointment.AppointmentTime)</div></td>
+                    <td>@x.Appointment.Patient.FullName</td>
+                    <td><span class="@UiHelper.Badge(x.Appointment.Status)">@x.Appointment.Status</span></td>
+                    <td>@x.Reason</td>
+                    <td>
+                        @if (canReschedule)
+                        {
+                            <a class="btn btn-sm btn-outline" asp-controller="Clinic" asp-action="Reschedule" asp-route-id="@x.Appointment.Id">Reschedule</a>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody></table></div>
+    </section>
+}
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head"><h2>Weekly availability</h2></div>
+        @if (weekly.Count == 0)
+        {
+            <div class="empty">No weekly schedule yet.@(oneOff.Count == 0 ? " Patients cannot book this doctor until availability is added." : "")</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Day</th><th>Hours</th><th>Slot</th><th>Applies</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var s in weekly)
+                {
+                    var expired = s.EffectiveUntil != null && s.EffectiveUntil < today;
+                    <tr>
+                        <td>@s.DayOfWeek</td>
+                        <td>@UiHelper.Range(s.StartTime, s.EndTime)</td>
+                        <td>@s.SlotDurationMinutes min</td>
+                        <td>@UiHelper.Effective(s.EffectiveFrom, s.EffectiveUntil)</td>
+                        <td>
+                            @if (expired) { <span class="badge badge-off">Expired</span> }
+                            else if (s.IsActive) { <span class="badge badge-ok">Active</span> }
+                            else { <span class="badge badge-off">Off</span> }
+                        </td>
+                        <td>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap">
+                                <form asp-action="ToggleSchedule" asp-route-id="@s.Id" method="post">
+                                    <button class="btn btn-sm btn-outline">@(s.IsActive ? "Turn off" : "Turn on")</button>
+                                </form>
+                                <form asp-action="DeleteSchedule" asp-route-id="@s.Id" method="post" onsubmit="return confirm('Remove this availability?');">
+                                    <button class="btn btn-sm btn-danger">Remove</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Add availability</h2></div>
+        <div class="panel-body">
+            <form asp-action="AddSchedule" method="post" id="scheduleForm">
+                <input type="hidden" name="doctorId" value="@d.Id" />
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="scheduleType">Type</label>
+                        <select id="scheduleType" name="type" class="select">
+                            <option value="weekly">Repeats every week</option>
+                            <option value="date">One specific date</option>
+                        </select>
+                    </div>
+
+                    <div class="field full js-weekly">
+                        <label for="day">Day</label>
+                        <select id="day" name="day" class="select" required>
+                            <option value="">Select day</option>
+                            @foreach (var day in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday })
+                            {
+                                <option value="@day">@day</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field js-weekly">
+                        <label for="effectiveFrom">Starts on (optional)</label>
+                        <input id="effectiveFrom" type="date" name="effectiveFrom" class="input" />
+                    </div>
+                    <div class="field js-weekly">
+                        <label for="effectiveUntil">Ends on (optional)</label>
+                        <input id="effectiveUntil" type="date" name="effectiveUntil" class="input" />
+                    </div>
+
+                    <div class="field full js-date" style="display:none">
+                        <label for="specificDate">Date</label>
+                        <input id="specificDate" type="date" name="specificDate" class="input" min="@minDate" disabled />
+                        <div class="muted small">Replaces the weekly schedule on this date.</div>
+                    </div>
+
+                    <div class="field">
+                        <label for="startTime">Start time</label>
+                        <input id="startTime" type="time" name="startTime" class="input" required />
+                    </div>
+                    <div class="field">
+                        <label for="endTime">End time</label>
+                        <input id="endTime" type="time" name="endTime" class="input" required />
+                    </div>
+                    <div class="field full">
+                        <label for="slotMinutes">Appointment length (minutes)</label>
+                        <input id="slotMinutes" type="number" name="slotMinutes" class="input" min="@ScheduleHelper.MinSlotMinutes" max="@ScheduleHelper.MaxSlotMinutes" step="5" value="@defaultMinutes" required />
+                    </div>
+                </div>
+                <div class="form-actions"><button class="btn" type="submit">Add</button></div>
+            </form>
+        </div>
+    </section>
+</div>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head"><h2>Specific dates</h2></div>
+        @if (oneOff.Count == 0)
+        {
+            <div class="empty">No one-off dates. These replace the weekly schedule on their date.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Date</th><th>Hours</th><th>Slot</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var s in oneOff)
+                {
+                    <tr>
+                        <td>@UiHelper.Date(s.SpecificDate!.Value)<div class="muted small">@s.SpecificDate.Value.DayOfWeek</div></td>
+                        <td>@UiHelper.Range(s.StartTime, s.EndTime)</td>
+                        <td>@s.SlotDurationMinutes min</td>
+                        <td><span class="@(s.IsActive ? "badge badge-ok" : "badge badge-off")">@(s.IsActive ? "Active" : "Off")</span></td>
+                        <td>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap">
+                                <form asp-action="ToggleSchedule" asp-route-id="@s.Id" method="post">
+                                    <button class="btn btn-sm btn-outline">@(s.IsActive ? "Turn off" : "Turn on")</button>
+                                </form>
+                                <form asp-action="DeleteSchedule" asp-route-id="@s.Id" method="post" onsubmit="return confirm('Remove this date?');">
+                                    <button class="btn btn-sm btn-danger">Remove</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Blocked periods</h2></div>
+        @if (blocks.Count == 0)
+        {
+            <div class="empty">No upcoming blocked periods.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Date</th><th>Time</th><th>Reason</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var b in blocks)
+                {
+                    <tr>
+                        <td>@UiHelper.Date(b.BlockDate)</td>
+                        <td>@(b.StartTime == new TimeOnly(0, 0) && b.EndTime >= new TimeOnly(23, 59) ? "All day" : UiHelper.Range(b.StartTime, b.EndTime))</td>
+                        <td>@(string.IsNullOrWhiteSpace(b.Reason) ? "—" : b.Reason)</td>
+                        <td>
+                            <form asp-action="DeleteBlock" asp-route-id="@b.Id" method="post" onsubmit="return confirm('Remove this blocked period?');">
+                                <button class="btn btn-sm btn-danger">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+</div>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head"><h2>Block time off</h2></div>
+        <div class="panel-body">
+            <form asp-action="AddBlock" method="post" id="blockForm">
+                <input type="hidden" name="doctorId" value="@d.Id" />
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="blockDate">Date</label>
+                        <input id="blockDate" type="date" name="blockDate" class="input" min="@minDate" required />
+                    </div>
+                    <div class="field full">
+                        <label style="display:flex; gap:8px; align-items:center">
+                            <input id="allDay" type="checkbox" name="allDay" value="true" /> All day
+                        </label>
+                    </div>
+                    <div class="field">
+                        <label for="blockStart">From</label>
+                        <input id="blockStart" type="time" name="startTime" class="input" required />
+                    </div>
+                    <div class="field">
+                        <label for="blockEnd">To</label>
+                        <input id="blockEnd" type="time" name="endTime" class="input" required />
+                    </div>
+                    <div class="field full">
+                        <label for="reason">Reason (optional)</label>
+                        <input id="reason" type="text" name="reason" class="input" maxlength="255" placeholder="Hospital duty, meeting, leave..." />
+                    </div>
+                </div>
+                <div class="form-actions"><button class="btn" type="submit">Block time</button></div>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>How availability works</h2></div>
+        <div class="panel-body">
+            <ul style="margin:0; padding-left:18px; line-height:1.7; font-size:13px">
+                <li>A <strong>specific date</strong> replaces the weekly schedule for that date.</li>
+                <li><strong>Blocked periods</strong> are taken out of the bookable times.</li>
+                <li>Slots must fit completely inside the availability and cannot overlap a block or a pending/approved appointment.</li>
+                <li>Turning off or removing availability never cancels or moves appointments. Affected ones are listed above for review.</li>
+            </ul>
+        </div>
+    </section>
+</div>
+
+<script>
+    (function () {
+        // Weekly vs one-off: show only the fields that apply and keep the hidden ones out of the submit
+        var type = document.getElementById('scheduleType');
+        function sync() {
+            var weekly = type.value === 'weekly';
+            document.querySelectorAll('.js-weekly').forEach(function (g) {
+                g.style.display = weekly ? '' : 'none';
+                g.querySelectorAll('input, select').forEach(function (el) { el.disabled = !weekly; });
+            });
+            document.querySelectorAll('.js-date').forEach(function (g) {
+                g.style.display = weekly ? 'none' : '';
+                g.querySelectorAll('input, select').forEach(function (el) { el.disabled = weekly; });
+            });
+            var day = document.getElementById('day');
+            var date = document.getElementById('specificDate');
+            day.required = weekly;
+            date.required = !weekly;
+        }
+        type.addEventListener('change', sync);
+        sync();
+
+        // "All day" needs no times
+        var allDay = document.getElementById('allDay');
+        var from = document.getElementById('blockStart');
+        var to = document.getElementById('blockEnd');
+        allDay.addEventListener('change', function () {
+            from.disabled = to.disabled = allDay.checked;
+            from.required = to.required = !allDay.checked;
+        });
+    })();
+</script>

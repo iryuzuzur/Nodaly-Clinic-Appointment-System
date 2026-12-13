@@ -26,6 +26,19 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
             return age;
         }
 
+        // Weekly schedules first (Monday..Sunday), one-off dates after them
+        public static int DayOrder(DayOfWeek? d) => d == null ? 8 : d == DayOfWeek.Sunday ? 7 : (int)d.Value;
+
+        public static string Effective(DateOnly? start, DateOnly? end)
+        {
+            if (start == null && end == null) return "Always";
+            if (end == null) return $"From {Date(start!.Value)}";
+            if (start == null) return $"Until {Date(end.Value)}";
+            return $"{Date(start.Value)} – {Date(end.Value)}";
+        }
+
+        public static string Range(TimeOnly start, TimeOnly end) => $"{Time(start)} – {Time(end)}";
+
         public static int Count(Dictionary<AppointmentStatus, int> counts, AppointmentStatus status)
             => counts.TryGetValue(status, out var n) ? n : 0;
     }

@@ -2,31 +2,120 @@
     ViewData["Title"] = "My Schedule";
     var doctor = (Doctor)ViewBag.Doctor;
     var schedules = (List<DoctorSchedule>)ViewBag.Schedules;
+    var blocks = (List<DoctorScheduleBlock>)ViewBag.Blocks;
+    var affected = (List<AffectedAppointment>)ViewBag.Affected;
     var booked = (List<Appointment>)ViewBag.Booked;
+    var today = DateOnly.FromDateTime(DateTime.Now);
+
+    var weekly = schedules.Where(s => s.SpecificDate == null).ToList();
+    var oneOff = schedules.Where(s => s.SpecificDate != null && s.SpecificDate >= today).ToList();
+    var flaggedIds = affected.Select(x => x.Appointment.Id).ToHashSet();
 }
 
 <div class="page-head">
     <div>
         <h1>My schedule</h1>
-        <p>Your weekly availability is set by @doctor.Clinic.ClinicName. Ask the clinic to change it.</p>
+        <p>Your availability is set by @doctor.Clinic.ClinicName. Ask the clinic to change it or to block time off.</p>
     </div>
 </div>
+
+@if (affected.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Appointments needing review <span class="badge badge-warn">@affected.Count</span></h2></div>
+        <div class="panel-body">
+            <p class="muted small" style="margin:0 0 10px">These no longer fit your availability. The clinic has been flagged to reschedule them; nothing is cancelled automatically.</p>
+        </div>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>When</th><th>Patient</th><th>Why</th></tr></thead>
+            <tbody>
+            @foreach (var x in affected)
+            {
+                <tr>
+                    <td>@UiHelper.Date(x.Appointment.AppointmentDate)<div class="muted small">@UiHelper.Time(x.Appointment.AppointmentTime)</div></td>
+                    <td>@x.Appointment.Patient.FullName</td>
+                    <td>@x.Reason</td>
+                </tr>
+            }
+            </tbody></table></div>
+    </section>
+}
 
 <div class="two-col">
     <section class="panel">
         <div class="panel-head"><h2>Weekly availability</h2></div>
-        @if (schedules.Count == 0)
+        @if (weekly.Count == 0)
         {
-            <div class="empty">No availability has been set yet.</div>
+            <div class="empty">No weekly availability has been set yet.</div>
         }
         else
         {
             <div class="table-wrap"><table class="table">
-                <thead><tr><th>Day</th><th>From</th><th>To</th></tr></thead>
+                <thead><tr><th>Day</th><th>Hours</th><th>Slot</th><th>Applies</th><th>Status</th></tr></thead>
                 <tbody>
-                @foreach (var s in schedules.OrderBy(x => x.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)x.DayOfWeek).ThenBy(x => x.StartTime))
+                @foreach (var s in weekly)
                 {
-                    <tr><td>@s.DayOfWeek</td><td>@UiHelper.Time(s.StartTime)</td><td>@UiHelper.Time(s.EndTime)</td></tr>
+                    var expired = s.EffectiveUntil != null && s.EffectiveUntil < today;
+                    <tr>
+                        <td>@s.DayOfWeek</td>
+                        <td>@UiHelper.Range(s.StartTime, s.EndTime)</td>
+                        <td>@s.SlotDurationMinutes min</td>
+                        <td>@UiHelper.Effective(s.EffectiveFrom, s.EffectiveUntil)</td>
+                        <td>
+                            @if (expired) { <span class="badge badge-off">Expired</span> }
+                            else if (s.IsActive) { <span class="badge badge-ok">Active</span> }
+                            else { <span class="badge badge-off">Off</span> }
+                        </td>
+                    </tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Specific dates</h2></div>
+        @if (oneOff.Count == 0)
+        {
+            <div class="empty">No one-off dates. These replace your weekly schedule on their date.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Date</th><th>Hours</th><th>Slot</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var s in oneOff)
+                {
+                    <tr>
+                        <td>@UiHelper.Date(s.SpecificDate!.Value)<div class="muted small">@s.SpecificDate.Value.DayOfWeek</div></td>
+                        <td>@UiHelper.Range(s.StartTime, s.EndTime)</td>
+                        <td>@s.SlotDurationMinutes min</td>
+                        <td><span class="@(s.IsActive ? "badge badge-ok" : "badge badge-off")">@(s.IsActive ? "Active" : "Off")</span></td>
+                    </tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+</div>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-head"><h2>Blocked periods</h2></div>
+        @if (blocks.Count == 0)
+        {
+            <div class="empty">No upcoming blocked periods.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Date</th><th>Time</th><th>Reason</th></tr></thead>
+                <tbody>
+                @foreach (var b in blocks)
+                {
+                    <tr>
+                        <td>@UiHelper.Date(b.BlockDate)</td>
+                        <td>@(b.StartTime == new TimeOnly(0, 0) && b.EndTime >= new TimeOnly(23, 59) ? "All day" : UiHelper.Range(b.StartTime, b.EndTime))</td>
+                        <td>@(string.IsNullOrWhiteSpace(b.Reason) ? "—" : b.Reason)</td>
+                    </tr>
                 }
                 </tbody></table></div>
         }
@@ -47,7 +136,7 @@
                 {
                     <tr>
                         <td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td>
-                        <td>@a.Patient.FullName</td>
+                        <td>@a.Patient.FullName@(flaggedIds.Contains(a.Id) ? " ⚠" : "")</td>
                         <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
                     </tr>
                 }

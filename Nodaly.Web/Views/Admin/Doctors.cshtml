@@ -34,7 +34,7 @@
                             <td>
                                 <div style="display:flex; gap:6px; flex-wrap:wrap">
                                     <a class="btn btn-sm btn-outline" asp-action="DoctorEdit" asp-route-id="@d.Id">Edit</a>
-                                    <a class="btn btn-sm btn-outline" asp-action="Schedule" asp-route-id="@d.Id">Schedule (@d.Schedules.Count)</a>
+                                    <a class="btn btn-sm btn-outline" asp-action="Schedule" asp-route-id="@d.Id">Schedule (@(d.Schedules.Count(s => s.IsActive)))</a>
                                     <form asp-action="ToggleActive" asp-route-id="@d.UserId" method="post"
                                           onsubmit="return confirm('@(d.User.IsActive ? "Deactivate" : "Activate") this doctor?');">
                                         <input type="hidden" name="returnTo" value="Doctors" />
@@ -48,4 +48,4 @@
             </table>
         </div>
     }
-</section>
+</section>

@@ -27,7 +27,7 @@
                             <td><strong>@d.FullName</strong><div class="muted small">@d.User.Email · @d.ContactNumber</div></td>
                             <td>@d.Specialization</td>
                             <td>@d.LicenseNumber</td>
-                            <td>@d.Schedules.Count slot(s)</td>
+                            <td>@(d.Schedules.Count(s => s.IsActive)) schedule(s)</td>
                             <td><span class="@UiHelper.Badge(d.ApprovalStatus)">@d.ApprovalStatus</span></td>
                             <td>
                                 <div class="actions">
