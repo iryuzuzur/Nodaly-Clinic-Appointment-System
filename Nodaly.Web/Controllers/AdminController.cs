@@ -417,5 +417,40 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.Total = total;
             return View();
         }
+
+        // ---------------- Profile ----------------
+        // Email is the login and stays read-only.
+
+        private Task<Admin?> MyAdminAsync() =>
+            _db.Admins.Include(a => a.User).FirstOrDefaultAsync(a => a.UserId == UserId);
+
+        [HttpGet]
+        public async Task<IActionResult> Profile()
+        {
+            var admin = await MyAdminAsync();
+            if (admin == null) return Forbid();
+            ViewBag.A = admin;
+            return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Profile(string fullName)
+        {
+            var admin = await MyAdminAsync();
+            if (admin == null) return Forbid();
+
+            admin.FullName = (fullName ?? "").Trim();
+            var error = AuthHelper.ValidateModel(admin);
+            if (error != null)
+            {
+                ViewBag.Error = error;
+                ViewBag.A = admin;
+                return View();
+            }
+
+            await _db.SaveChangesAsync();
+            await LogAsync("Updated own profile", "Admins", admin.Id);
+            return Done("Profile updated.", nameof(Profile));
+        }
     }
 }

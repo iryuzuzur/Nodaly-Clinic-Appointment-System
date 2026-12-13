@@ -28,7 +28,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
             int.TryParse(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid);
-            var clinic = await _db.Clinics.FirstOrDefaultAsync(c => c.UserId == uid);
+            var clinic = await _db.Clinics.Include(c => c.User).FirstOrDefaultAsync(c => c.UserId == uid);
             if (clinic == null || clinic.ApplicationStatus != ClinicApplicationStatus.Approved)
             {
                 context.Result = new ForbidResult();
@@ -400,6 +400,37 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             await _db.SaveChangesAsync();
             await LogAsync($"Removed a schedule of {s.Doctor.FullName}", "DoctorSchedules", id);
             return Done("Schedule removed.", nameof(Schedule), new { id = doctorId });
+        }
+
+        // ---------------- Profile ----------------
+        // Owner email (the login) and the business permit number are read-only.
+
+        [HttpGet]
+        public IActionResult Profile()
+        {
+            ViewBag.C = _clinic;
+            return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Profile(string clinicName, string address, string owner, string contactNumber)
+        {
+            _clinic.ClinicName = (clinicName ?? "").Trim();
+            _clinic.Address = (address ?? "").Trim();
+            _clinic.ContactPerson = (owner ?? "").Trim();
+            _clinic.ContactNumber = (contactNumber ?? "").Trim();
+
+            var error = AuthHelper.ValidateModel(_clinic);
+            if (error != null)
+            {
+                ViewBag.Error = error;
+                ViewBag.C = _clinic;
+                return View();
+            }
+
+            await _db.SaveChangesAsync();
+            await LogAsync("Updated own profile", "Clinics", _clinic.Id);
+            return Done("Profile updated.", nameof(Profile));
         }
     }
 }

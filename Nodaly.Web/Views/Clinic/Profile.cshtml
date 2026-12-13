@@ -1,0 +1,52 @@
+@{
+    ViewData["Title"] = "My Profile";
+    var c = (Clinic)ViewBag.C;
+}
+
+<div class="page-head">
+    <div>
+        <h1>My profile</h1>
+        <p>Clinic ID #@c.Id · @c.User.Email</p>
+    </div>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="msg msg-err" role="alert">@ViewBag.Error</div>
+}
+
+<section class="panel">
+    <div class="panel-body">
+        <form asp-action="Profile" method="post">
+            <div class="form-grid">
+                <div class="field full">
+                    <label for="clinicName">Clinic name</label>
+                    <input id="clinicName" type="text" name="clinicName" class="input" value="@c.ClinicName" required maxlength="150" />
+                </div>
+                <div class="field full">
+                    <label for="address">Clinic address</label>
+                    <input id="address" type="text" name="address" class="input" value="@c.Address" required maxlength="250" />
+                </div>
+                <div class="field">
+                    <label for="permit">Business permit number</label>
+                    <input id="permit" class="input" value="@c.BusinessPermitNumber" readonly disabled />
+                    <div class="muted small">Verified during your application, so it cannot be edited.</div>
+                </div>
+                <div class="field">
+                    <label for="owner">Owner</label>
+                    <input id="owner" type="text" name="owner" class="input" value="@c.ContactPerson" required maxlength="100" />
+                </div>
+                <div class="field">
+                    <label for="email">Owner email</label>
+                    <input id="email" class="input" value="@c.User.Email" readonly disabled />
+                    <div class="muted small">This is your login email.</div>
+                </div>
+                <div class="field">
+                    <label for="contactNumber">Owner contact number</label>
+                    <input id="contactNumber" type="tel" name="contactNumber" class="input" value="@c.ContactNumber" required maxlength="20" />
+                </div>
+            </div>
+            <div class="form-actions"><button class="btn" type="submit">Save changes</button></div>
+        </form>
+    </div>
+</section>

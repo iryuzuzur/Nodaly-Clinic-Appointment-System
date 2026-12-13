@@ -61,7 +61,7 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Nodaly}/{action=SignInView}/{id?}")
+    pattern: "{controller=Nodaly}/{action=PatientDashboard}/{id?}")
     .WithStaticAssets();
 
 app.Run();

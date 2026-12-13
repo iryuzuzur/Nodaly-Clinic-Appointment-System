@@ -1,0 +1,8 @@
+@model Nodaly_Clinic_Appointment_System.Models.ViewModels.DashboardNavViewModel
+<a class="side-user" asp-controller="@Model.Role" asp-action="Profile" title="View my profile">
+    <span class="avatar" aria-hidden="true">@Model.Initials</span>
+    <div class="who">
+        <strong>@Model.UserName</strong>
+        <small>@Model.Role workspace &middot; @Model.Email</small>
+    </div>
+</a>

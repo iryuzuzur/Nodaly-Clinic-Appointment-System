@@ -1,0 +1,31 @@
+@* Warns before leaving a page when a text box has been filled in or changed.
+   Browsers show their own generic wording for this prompt; a custom message is not allowed. *@
+<script>
+    (function () {
+        var TYPES = ['text', 'email', 'tel', 'password', 'number', 'search', 'url', 'date', ''];
+        window.__nodalySkipLeaveGuard = false;
+
+        function hasUnsavedText() {
+            var fields = document.querySelectorAll('input, textarea');
+            for (var i = 0; i < fields.length; i++) {
+                var f = fields[i];
+                if (f.disabled || f.readOnly || f.hasAttribute('data-no-guard')) continue;
+                if (f.tagName === 'INPUT' && TYPES.indexOf((f.getAttribute('type') || '').toLowerCase()) === -1) continue;
+                if (f.value.trim() !== '' && f.value !== f.defaultValue) return true;
+            }
+            return false;
+        }
+
+        // A form that is really being submitted (sign up, save, search, log out) is not "leaving"
+        document.addEventListener('submit', function (e) { if (!e.defaultPrevented) window.__nodalySkipLeaveGuard = true; });
+
+        window.addEventListener('beforeunload', function (e) {
+            if (window.__nodalySkipLeaveGuard || !hasUnsavedText()) return;
+            e.preventDefault();
+            e.returnValue = '';
+        });
+
+        // If a submit was blocked (e.g. the page stayed open), re-arm the guard
+        window.addEventListener('pageshow', function () { window.__nodalySkipLeaveGuard = false; });
+    })();
+</script>

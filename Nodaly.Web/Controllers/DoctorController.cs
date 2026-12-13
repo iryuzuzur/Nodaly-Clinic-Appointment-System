@@ -19,7 +19,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
             int.TryParse(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid);
-            var doctor = await _db.Doctors.Include(d => d.Clinic).FirstOrDefaultAsync(d => d.UserId == uid);
+            var doctor = await _db.Doctors.Include(d => d.Clinic).Include(d => d.User).FirstOrDefaultAsync(d => d.UserId == uid);
             if (doctor == null || doctor.ApprovalStatus != DoctorApprovalStatus.Approved)
             {
                 context.Result = new ForbidResult();
@@ -158,6 +158,36 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             await _db.SaveChangesAsync();
             await LogAsync($"Marked appointment #{a.Id} as completed", "Appointments", a.Id);
             return Done("Appointment marked as completed.", nameof(Appointments));
+        }
+
+        // ---------------- Profile ----------------
+        // Email, PRC number and clinic are read-only: the clinic approved the doctor under them.
+
+        [HttpGet]
+        public IActionResult Profile()
+        {
+            ViewBag.D = _doctor;
+            return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Profile(string fullName, string contactNumber, string specialization)
+        {
+            _doctor.FullName = (fullName ?? "").Trim();
+            _doctor.ContactNumber = (contactNumber ?? "").Trim();
+            _doctor.Specialization = (specialization ?? "").Trim();
+
+            var error = Nodaly_Clinic_Appointment_System.Helpers.AuthHelper.ValidateModel(_doctor);
+            if (error != null)
+            {
+                ViewBag.Error = error;
+                ViewBag.D = _doctor;
+                return View();
+            }
+
+            await _db.SaveChangesAsync();
+            await LogAsync("Updated own profile", "Doctors", _doctor.Id);
+            return Done("Profile updated.", nameof(Profile));
         }
     }
 }
