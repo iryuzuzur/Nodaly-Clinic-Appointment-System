@@ -38,7 +38,7 @@ INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Rea
 SET @a26a1 = LAST_INSERT_ID();
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p26a,@d26a,DATE_ADD(@t, INTERVAL -2 DAY),'11:00:00','TC26-A-COMPLETED','Completed',@ca);
 SET @a26a2 = LAST_INSERT_ID();
-INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a26a2,LEAST(DATE_ADD(@t, INTERVAL -2 DAY),@t),'QA diagnosis','QA notes');
+INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a26a2,DATE_ADD(@t, INTERVAL -2 DAY),'QA diagnosis','QA notes');
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p26a,@d26a,DATE_ADD(@t, INTERVAL -2 DAY),'12:00:00','TC26-A-CANCELLED','Cancelled',NULL);
 SET @a26a3 = LAST_INSERT_ID();
 INSERT INTO Users (Email,PasswordHash,Role,IsActive) VALUES ('qa.p26b@qa-nodaly.test','AQAAAAIAAYagAAAAEMsDwQ3dpEUQ4T++xUb3KwyjLLuLzmFeqtUqyQFXFiiVl5UkPw64RYVWdWc5DnTD4w==','Patient',1);
@@ -51,7 +51,7 @@ INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Rea
 SET @a26b1 = LAST_INSERT_ID();
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p26b,@d26c,DATE_ADD(@t, INTERVAL -2 DAY),'11:00:00','TC26-B-COMPLETED','Completed',@cb);
 SET @a26b2 = LAST_INSERT_ID();
-INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a26b2,LEAST(DATE_ADD(@t, INTERVAL -2 DAY),@t),'QA diagnosis','QA notes');
+INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a26b2,DATE_ADD(@t, INTERVAL -2 DAY),'QA diagnosis','QA notes');
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p26b,@d26c,DATE_ADD(@t, INTERVAL -2 DAY),'12:00:00','TC26-B-CANCELLED','Cancelled',NULL);
 SET @a26b3 = LAST_INSERT_ID();
 INSERT INTO Users (Email,PasswordHash,Role,IsActive) VALUES ('qa.d27a@qa-nodaly.test','AQAAAAIAAYagAAAAEMsDwQ3dpEUQ4T++xUb3KwyjLLuLzmFeqtUqyQFXFiiVl5UkPw64RYVWdWc5DnTD4w==','Doctor',1);
@@ -98,12 +98,12 @@ INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Rea
 SET @a28x = LAST_INSERT_ID();
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p28,@d28a,DATE_ADD(@t, INTERVAL -2 DAY),'09:00:00','QA-Y','Completed',@ca);
 SET @a28y = LAST_INSERT_ID();
-INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a28y,LEAST(DATE_ADD(@t, INTERVAL -2 DAY),@t),'QA diagnosis','QA notes');
+INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a28y,DATE_ADD(@t, INTERVAL -2 DAY),'QA diagnosis','QA notes');
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p28,@d28b,DATE_ADD(@t, INTERVAL 2 DAY),'09:00:00','QA-Z','Approved',@ca);
 SET @a28z = LAST_INSERT_ID();
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p28,@d28b,DATE_ADD(@t, INTERVAL -2 DAY),'09:00:00','QA-W','Completed',@ca);
 SET @a28w = LAST_INSERT_ID();
-INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a28w,LEAST(DATE_ADD(@t, INTERVAL -2 DAY),@t),'QA diagnosis','QA notes');
+INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a28w,DATE_ADD(@t, INTERVAL -2 DAY),'QA diagnosis','QA notes');
 INSERT INTO Users (Email,PasswordHash,Role,IsActive) VALUES ('f06.doc29a@qa-f06.test','AQAAAAIAAYagAAAAEMsDwQ3dpEUQ4T++xUb3KwyjLLuLzmFeqtUqyQFXFiiVl5UkPw64RYVWdWc5DnTD4w==','Doctor',1);
 SET @d29au = LAST_INSERT_ID();
 INSERT INTO Doctors (FullName,Specialization,LicenseNumber,ContactNumber,UserId,ClinicId,ApprovalStatus) VALUES ('QA F06 Doctor 29A','Family Medicine','QA-NODALY-d29a','09170000000',@d29au,@ca,'Approved');
@@ -144,7 +144,7 @@ INSERT INTO Patients (FullName,Birthdate,Sex,ContactNumber,Address,UserId) VALUE
 SET @p29e = LAST_INSERT_ID();
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p29e,@d29a,@t,'11:00:00','QA-29-E','Completed',@ca);
 SET @a29e = LAST_INSERT_ID();
-INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a29e,LEAST(@t,@t),'QA diagnosis','QA notes');
+INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a29e,CAST(@t AS DATE),'QA diagnosis','QA notes');
 INSERT INTO Users (Email,PasswordHash,Role,IsActive) VALUES ('qa.p29f@qa-nodaly.test','AQAAAAIAAYagAAAAEMsDwQ3dpEUQ4T++xUb3KwyjLLuLzmFeqtUqyQFXFiiVl5UkPw64RYVWdWc5DnTD4w==','Patient',1);
 SET @p29fu = LAST_INSERT_ID();
 INSERT INTO Patients (FullName,Birthdate,Sex,ContactNumber,Address,UserId) VALUES ('QA F06 Patient 29F','1990-01-15','Female','09170000001','Fictional QA address',@p29fu);
@@ -175,7 +175,7 @@ INSERT INTO Patients (FullName,Birthdate,Sex,ContactNumber,Address,UserId) VALUE
 SET @p30b = LAST_INSERT_ID();
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p30a,@d30a,@t,'09:00:00','QA-30-0','Approved',@ca);
 SET @a300 = LAST_INSERT_ID();
-INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a300,LEAST(@t,@t),'QA diagnosis','QA notes');
+INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a300,CAST(@t AS DATE),'QA diagnosis','QA notes');
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p30b,@d30a,@t,'10:00:00','QA-30-1','Approved',@ca);
 SET @a301 = LAST_INSERT_ID();
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p30a,@d30a,DATE_ADD(@t, INTERVAL -1 DAY),'09:00:00','QA-30-2','Approved',@ca);
@@ -186,13 +186,13 @@ INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Rea
 SET @a304 = LAST_INSERT_ID();
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p30a,@d30a,DATE_ADD(@t, INTERVAL -3 DAY),'09:00:00','QA-30-5','Completed',@ca);
 SET @a305 = LAST_INSERT_ID();
-INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a305,LEAST(DATE_ADD(@t, INTERVAL -3 DAY),@t),'QA diagnosis','QA notes');
+INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a305,DATE_ADD(@t, INTERVAL -3 DAY),'QA diagnosis','QA notes');
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p30a,@d30a,DATE_ADD(@t, INTERVAL -4 DAY),'09:00:00','QA-30-6','Completed',@ca);
 SET @a306 = LAST_INSERT_ID();
-INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a306,LEAST(DATE_ADD(@t, INTERVAL -4 DAY),@t),'QA diagnosis','QA notes');
+INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a306,DATE_ADD(@t, INTERVAL -4 DAY),'QA diagnosis','QA notes');
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p30b,@d30a,DATE_ADD(@t, INTERVAL -5 DAY),'09:00:00','QA-30-7','Completed',@ca);
 SET @a307 = LAST_INSERT_ID();
-INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a307,LEAST(DATE_ADD(@t, INTERVAL -5 DAY),@t),'QA diagnosis','QA notes');
+INSERT INTO ConsultationRecords (AppointmentId,ConsultationDate,Diagnosis,TreatmentNotes) VALUES (@a307,DATE_ADD(@t, INTERVAL -5 DAY),'QA diagnosis','QA notes');
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p30b,@d30a,DATE_ADD(@t, INTERVAL 3 DAY),'09:00:00','QA-30-8','Cancelled',NULL);
 SET @a308 = LAST_INSERT_ID();
 INSERT INTO Appointments (PatientId,DoctorId,AppointmentDate,AppointmentTime,Reason,Status,ApprovedByClinicId) VALUES (@p30b,@d30b,@t,'09:00:00','QA-30-9','Approved',@ca);
