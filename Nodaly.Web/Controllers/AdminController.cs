@@ -463,7 +463,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 query = query.Where(l => l.Action.Contains(q) || (l.User != null && l.User.Email.Contains(q)));
 
             var total = await query.CountAsync();
-            ViewBag.Rows = await query.OrderByDescending(l => l.ActionTime)
+            ViewBag.Rows = await query.OrderByDescending(l => l.ActionTime).ThenByDescending(l => l.Id)
                 .Skip((page - 1) * size).Take(size).ToListAsync();
             ViewBag.Q = q;
             ViewBag.Page = page;

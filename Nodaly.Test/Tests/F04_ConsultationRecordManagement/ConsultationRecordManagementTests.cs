@@ -147,10 +147,10 @@ internal class ConsultationRecordManagementTests : NodalyTestBase
     [Property("Requirement", "FR-19")]
     public async Task TC19_RequireSavedRecordBeforeCompletion()
     {
-        var clinicPage = await CreateClinicSessionAsync();
-        var x = await CreateAppointmentAsync(clinicPage, "A", DateA, F01TestData.Slot0900, "QA completion rule", approve: true);
+        var patientPage = await NewPageAsync();
+        await new AuthInteractions(patientPage).SignInAsync("qa.tc19.patient@qa-nodaly.test", Nodaly.AutomatedTests.Config.TestSettings.TestPassword);
         var doctor = new DoctorConsultationActions(await CreateDoctorSessionAsync());
-        var name = x.Patient.FullName;
+        const string name = "QA TC19 Patient";
 
         await doctor.OpenAppointmentsAsync();
         await doctor.OpenRecordAsync(name);
@@ -180,6 +180,18 @@ internal class ConsultationRecordManagementTests : NodalyTestBase
         Assert.That((await doctor.GetRowAsync(name)).Record, Is.EqualTo("Saved"), "Step 3: one consultation record exists.");
         await doctor.OpenRecordAsync(name);
         Assert.That(await doctor.IsCompleteButtonEnabledAsync(), Is.True, "Step 3: the completion action is enabled.");
+
+        var completed = await doctor.ClickCompleteAsync();
+        Assert.That(completed.IsError, Is.False, completed.Text);
+        await doctor.OpenAppointmentsAsync();
+        var final = await doctor.GetRowAsync(name);
+        Assert.That(final.Status, Is.EqualTo("Completed"));
+        Assert.That(final.Record, Is.EqualTo("Saved"));
+        var patient = new PatientAppointmentsInteractions(patientPage);
+        await patient.OpenAsync();
+        var rows = (await patient.GetRowsAsync()).Where(r => r.Reason == "QA completion rule").ToList();
+        Assert.That(rows, Has.Count.EqualTo(1));
+        Assert.That(rows[0].Status, Is.EqualTo("Completed"));
     }
 
     [Test(Description = "TC-20 Restrict records to the owning patient")]

@@ -11,9 +11,9 @@ public static class WorkflowTestData
     public const string CancelledMessage = "Appointment cancelled";                                // Patient/Clinic Cancel
     public const string RescheduledMessage = "Appointment rescheduled";                            // ClinicController.Reschedule
     public const string OnlyPendingMessage = "Only pending appointments can be approved.";         // TRK-5
-    public const string ScheduleAddedMessage = "Schedule added";
+    public const string ScheduleAddedMessage = "Availability added";
     public const string ScheduleRemovedMessage = "Schedule removed";
-    public const string OverlapMessage = "overlaps an existing schedule";
+    public const string OverlapMessage = "overlaps an existing active schedule";
     public const string StartBeforeEndMessage = "The start time must be earlier than the end time.";
     public const string RecordSavedMessage = "Consultation record saved";
     public const string DiagnosisRequiredMessage = "Please enter the diagnosis.";

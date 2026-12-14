@@ -14,35 +14,35 @@ namespace Nodaly.AutomatedTests.Config;
 /// </summary>
 public static class TestSettings
 {
-    // Application URL. Default = the "http" profile in Properties/launchSettings.json.
+    // Application URL. Default = the "https" profile in Properties/launchSettings.json.
     // If you run the "https" profile use https://localhost:7090 instead.
     public static string BaseUrl => Get("BaseUrl", "NODALY_BASE_URL", "https://localhost:7090").TrimEnd('/');
 
-    // All seeded accounts share one password – SQL/dbsetup.md, section 4.2 ("Pass1234").
+    // All seeded accounts share one password – db-finaldata(1).sql and SQL/qa-fixtures.sql ("Pass1234").
     // Local/test databases only. Override it for any other environment.
     public static string TestPassword => Get("TestPassword", "NODALY_TEST_PASSWORD", "Pass1234");
 
-    // "Clinic A" – approved clinic account from SQL/dbsetup.md, section 4.2.
-    public static Account ClinicA => new(Get("ClinicAEmail", "NODALY_CLINIC_A_EMAIL", "clinic1@test.com"), TestPassword);
+    // "Clinic A" – approved clinic account from the final demo seed.
+    public static Account ClinicA => new(Get("ClinicAEmail", "NODALY_CLINIC_A_EMAIL", "clinic1@demo.nodaly.ph"), TestPassword);
 
-    // Seeded accounts from SQL/dbsetup.md section 4.2.
-    public static Account DoctorAAccount => new(Get("DoctorAEmail", "NODALY_DOCTOR_A_EMAIL", "doctor1@test.com"), TestPassword);
-    public static Account AdminAccount => new(Get("AdminEmail", "NODALY_ADMIN_EMAIL", "admin1@test.com"), TestPassword);
+    // Seeded admin and isolated QA doctor.
+    public static Account DoctorAAccount => new(Get("DoctorAEmail", "NODALY_DOCTOR_A_EMAIL", "qa.common.doctor@qa-nodaly.test"), TestPassword);
+    public static Account AdminAccount => new(Get("AdminEmail", "NODALY_ADMIN_EMAIL", "admin1@demo.nodaly.ph"), TestPassword);
 
-    // Clinic name as displayed by the app (dbsetup.md, 12.2).
-    public static string ClinicAName => Get("ClinicAName", "NODALY_CLINIC_A_NAME", "Nodaly Approved Clinic");
+    // Clinic name as displayed by the app (final demo seed).
+    public static string ClinicAName => Get("ClinicAName", "NODALY_CLINIC_A_NAME", "Visayas Family Care Clinic");
 
-    // "Doctor A" – approved doctor under Clinic A (dbsetup.md, 12.3).
-    public static string DoctorAName => Get("DoctorAName", "NODALY_DOCTOR_A_NAME", "Dr. Test Account");
+    // "Doctor A" – approved doctor under Clinic A (QA fixtures).
+    public static string DoctorAName => Get("DoctorAName", "NODALY_DOCTOR_A_NAME", "QA Common Doctor");
 
-    // Scheduling:SlotMinutes in the application's appsettings.json (test plan: "30 minutes as configured").
+    // Explicit appointment length for the isolated QA schedule (test plan: "30 minutes as configured").
     public static int SlotMinutes =>
         int.Parse(Get("SlotMinutes", "NODALY_SLOT_MINUTES", "30"), CultureInfo.InvariantCulture);
 
     // Cancels leftover Pending/Approved bookings of Doctor A on Date A before the run, so a crashed
     // earlier run cannot block the 09:00 / 10:00 slots. Test databases only.
     public static bool ClearStaleBookings =>
-        bool.Parse(Get("ClearStaleBookings", "NODALY_CLEAR_STALE_BOOKINGS", "true"));
+        bool.Parse(Get("ClearStaleBookings", "NODALY_CLEAR_STALE_BOOKINGS", "false"));
 
     // The app formats dates/times (UiHelper: "MMM d, yyyy" / "h:mm tt") with the server's culture.
     // Leave empty when tests and app run on the same machine; otherwise set e.g. "en-US".

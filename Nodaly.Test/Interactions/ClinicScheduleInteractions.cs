@@ -11,7 +11,7 @@ namespace Nodaly.AutomatedTests.Interactions;
 
 /// <summary>
 /// Clinic ▸ Doctors &amp; Schedules. Used ONLY to prepare the common fixture "Doctor A has availability"
-/// (the seed script in SQL/dbsetup.md creates the doctor but no weekly schedule). This is not F-03 testing.
+/// (the QA fixture script creates a dedicated weekly schedule). This is not F-03 testing.
 /// </summary>
 public sealed class ClinicScheduleInteractions : InteractionBase
 {
@@ -40,7 +40,7 @@ public sealed class ClinicScheduleInteractions : InteractionBase
         await _doctors.ScheduleLink(doctorName).First.ClickAsync();
         await _schedule.HeadingFor(doctorName).WaitForAsync();
 
-        var windows = await ReadWindowsAsync(day);
+        var windows = await ReadWindowsAsync(day, slotMinutes);
 
         var covered = windows.Any(w =>
             w.From <= coverFrom && w.To >= coverTo &&
@@ -52,7 +52,9 @@ public sealed class ClinicScheduleInteractions : InteractionBase
                 $"{doctorName} already has {day} availability that does not provide the {coverFrom:HH:mm}/{coverTo:HH:mm} slots " +
                 "needed by the F-01 tests. Adjust that schedule manually (or use another doctor via the DoctorAName setting).");
 
+        await _schedule.ScheduleType.SelectOptionAsync("weekly");
         await _schedule.DaySelect.SelectOptionAsync(day.ToString());
+        await _schedule.SlotMinutesInput.FillAsync(slotMinutes.ToString(CultureInfo.InvariantCulture));
         await _schedule.StartTimeInput.FillAsync(coverFrom.ToString("HH:mm", CultureInfo.InvariantCulture));
         await _schedule.EndTimeInput.FillAsync(addUntil.ToString("HH:mm", CultureInfo.InvariantCulture));
         await _schedule.AddButton.ClickAsync();
@@ -62,7 +64,7 @@ public sealed class ClinicScheduleInteractions : InteractionBase
             throw new InvalidOperationException($"Could not add the availability fixture: {flash.Text}");
     }
 
-    private async Task<List<(TimeOnly From, TimeOnly To)>> ReadWindowsAsync(DayOfWeek day)
+    private async Task<List<(TimeOnly From, TimeOnly To)>> ReadWindowsAsync(DayOfWeek day, int slotMinutes)
     {
         var windows = new List<(TimeOnly, TimeOnly)>();
         var rows = _schedule.AvailabilityRows;
@@ -74,8 +76,15 @@ public sealed class ClinicScheduleInteractions : InteractionBase
             var dayText = ((await cells.Nth(ClinicDoctorSchedulePage.DayColumn).TextContentAsync()) ?? "").Trim();
             if (!string.Equals(dayText, day.ToString(), StringComparison.OrdinalIgnoreCase)) continue;
 
-            var fromText = ((await cells.Nth(ClinicDoctorSchedulePage.FromColumn).TextContentAsync()) ?? "").Trim();
-            var toText = ((await cells.Nth(ClinicDoctorSchedulePage.ToColumn).TextContentAsync()) ?? "").Trim();
+            var status = (await cells.Nth(ClinicDoctorSchedulePage.StatusColumn).InnerTextAsync()).Trim();
+            var applies = (await cells.Nth(ClinicDoctorSchedulePage.AppliesColumn).InnerTextAsync()).Trim();
+            var slot = (await cells.Nth(ClinicDoctorSchedulePage.SlotColumn).InnerTextAsync()).Trim();
+            if (status != "Active" || applies != "Always" || slot != $"{slotMinutes} min")
+                throw new InvalidOperationException("The QA doctor requires an active, unrestricted weekly fixture with the configured slot length.");
+            var hours = (await cells.Nth(ClinicDoctorSchedulePage.HoursColumn).InnerTextAsync()).Split('–');
+            if (hours.Length != 2) throw new InvalidOperationException("Unexpected weekly hours format.");
+            var fromText = hours[0].Trim();
+            var toText = hours[1].Trim();
             var start = UiFormat.ParseTime(fromText);
             var end = UiFormat.ParseTime(toText);
             if (start is null || end is null)

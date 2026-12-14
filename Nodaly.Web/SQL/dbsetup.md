@@ -56,6 +56,7 @@ CREATE TABLE Users (
     FailedLoginAttempts INT NOT NULL DEFAULT 0,
     LockoutEnd DATETIME(6) NULL,
     MustChangePassword TINYINT(1) NOT NULL DEFAULT 0,
+    RecoveryCode VARCHAR(32) NULL,
 
     PRIMARY KEY (Id),
     UNIQUE KEY UQ_Users_Email (Email)
@@ -633,3 +634,5 @@ Your MySQL username and password are the credentials configured in your MySQL Se
 END OF DATABASE SETUP GUIDE
 
 Nodaly Clinic Appointment System — Database Documentation
+### Existing database: recovery code compatibility
+If `SHOW COLUMNS FROM Users LIKE 'RecoveryCode';` returns no rows, run once: `ALTER TABLE Users ADD COLUMN RecoveryCode VARCHAR(32) NULL;` on the intended database. Fresh schemas above already include the column.

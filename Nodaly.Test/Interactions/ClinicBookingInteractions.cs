@@ -28,6 +28,7 @@ public sealed class ClinicBookingInteractions : BookingPickerInteractions
     {
         await _view.FindPatientInput.FillAsync(email);
         await _view.FindPatientButton.ClickAsync();
+        await Page.WaitForURLAsync(new Regex("[?&]find="));
         await _view.Heading.WaitForAsync();
 
         if (await Shell.ErrorFlash.CountAsync() > 0)
@@ -40,7 +41,12 @@ public sealed class ClinicBookingInteractions : BookingPickerInteractions
     public async Task SelectPatientAsync(string patientFullName)
     {
         var value = await GetOptionValueAsync(Picker.PatientOption(patientFullName), $"patient '{patientFullName}'");
-        await Picker.PatientSelect.SelectOptionAsync(value);
+        if (await Picker.PatientSelect.InputValueAsync() != value || !await Picker.DoctorSelect.IsVisibleAsync())
+        {
+            await Picker.PatientSelect.SelectOptionAsync(value);
+            await Page.WaitForURLAsync(new Regex($@"[?&]patientId={Regex.Escape(value)}(?:&|$)"));
+        }
+        await Picker.DoctorSelect.WaitForAsync();
     }
 
     /// <summary>Select Patient + Doctor + Date and click "Show available times".</summary>

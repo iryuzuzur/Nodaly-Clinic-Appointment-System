@@ -19,7 +19,7 @@ public sealed class PatientSignUpPage
     public ILocator BirthdateInput => _page.Locator("#birthdate");
     public ILocator SexSelect => _page.Locator("#sex");
     public ILocator AddressInput => _page.Locator("#address");
-    public ILocator SubmitButton => _page.GetByRole(AriaRole.Button, new() { Name = "Create Patient Account", Exact = true });
+    public ILocator SubmitButton => _page.GetByRole(AriaRole.Button, new() { Name = "Sign Up", Exact = true });
 
     public ILocator ErrorAlert => _page.Locator(".alert.alert-danger");
 }

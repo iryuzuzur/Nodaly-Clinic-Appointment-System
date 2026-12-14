@@ -126,16 +126,20 @@ public sealed class ClinicScheduleManagement : InteractionBase
         {
             var cells = _schedule.Cells(rows.Nth(i));
             var day = ((await cells.Nth(ClinicDoctorSchedulePage.DayColumn).TextContentAsync()) ?? "").Trim();
-            var from = UiFormat.ParseTime(await cells.Nth(ClinicDoctorSchedulePage.FromColumn).TextContentAsync());
-            var to = UiFormat.ParseTime(await cells.Nth(ClinicDoctorSchedulePage.ToColumn).TextContentAsync());
+            var hours = (await cells.Nth(ClinicDoctorSchedulePage.HoursColumn).InnerTextAsync()).Split('–');
+            if (hours.Length != 2) throw new InvalidOperationException("Unexpected weekly hours format.");
+            var from = UiFormat.ParseTime(hours[0]);
+            var to = UiFormat.ParseTime(hours[1]);
             result.Add(new ScheduleRow(day, from, to));
         }
         return result;
     }
 
-    public async Task<FlashMessage> AddAsync(DayOfWeek day, TimeOnly start, TimeOnly end)
+    public async Task<FlashMessage> AddAsync(DayOfWeek day, TimeOnly start, TimeOnly end, int? slotMinutes = null)
     {
+        await _schedule.ScheduleType.SelectOptionAsync("weekly");
         await _schedule.DaySelect.SelectOptionAsync(day.ToString());
+        await _schedule.SlotMinutesInput.FillAsync((slotMinutes ?? Nodaly.AutomatedTests.Config.TestSettings.SlotMinutes).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _schedule.StartTimeInput.FillAsync(start.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
         await _schedule.EndTimeInput.FillAsync(end.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
         await _schedule.AddButton.ClickAsync();
@@ -156,7 +160,8 @@ public sealed class ClinicScheduleManagement : InteractionBase
             var rows = await GetRowsAsync();
             var index = rows.FindIndex(r => string.Equals(r.Day, day.ToString(), StringComparison.OrdinalIgnoreCase));
             if (index < 0) return;
-            await RemoveRowAsync(index);
+            var flash = await RemoveRowAsync(index);
+            if (flash.IsError) throw new InvalidOperationException(flash.Text);
         }
     }
 }
@@ -223,6 +228,12 @@ public sealed class DoctorConsultationActions : InteractionBase
         Page.GetByRole(AriaRole.Button, new() { Name = "Mark as completed", Exact = true }).IsEnabledAsync();
 
     /// <summary>Submits the existing Complete form with form.requestSubmit() (the button is disabled without a record).</summary>
+    public async Task<FlashMessage> ClickCompleteAsync()
+    {
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Mark as completed", Exact = true }).ClickAsync();
+        return await WaitForFlashAsync();
+    }
+
     public async Task<FlashMessage> SubmitCompleteFormAsync()
     {
         await Page.Locator("form[action*='/Complete']").EvaluateAsync("f => f.requestSubmit()");
@@ -374,6 +385,8 @@ public sealed class AdminActivityLogActions : InteractionBase
 
     public async Task<string> GetPagerTextAsync() =>
         (await Page.Locator(".pager span").First.InnerTextAsync()).Trim();                              // "Page 1 of 2"
+
+    public Task<bool> HasNextAsync() => Page.GetByRole(AriaRole.Link, new() { Name = "Next", Exact = true }).IsVisibleAsync();
 
     public async Task ClickNextAsync()
     {

@@ -28,7 +28,7 @@ public sealed class BookingPickerPage
         PatientSelect.Locator("option", new() { HasTextRegex = new Regex($@"^\s*{Regex.Escape(fullName)}\s*\(#\d+\)") });
 
     // ---- Step 2: choose a time, give a reason ----
-    public ILocator TimesHeading => _page.Locator("h2", new() { HasTextRegex = new Regex(@"^\s*2\.\s*Pick a time on") });
+    public ILocator TimesHeading => _page.Locator("h2", new() { HasTextRegex = new Regex(@"^\s*\d+\.\s*Pick a time on") });
     public ILocator NoOpenTimesNotice => _page.Locator(".empty", new() { HasText = "No open times" });
 
     /// <summary>Radio input. The value is "HH:mm" (culture independent). It is visually hidden (opacity 0).</summary>

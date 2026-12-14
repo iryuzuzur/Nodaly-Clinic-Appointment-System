@@ -21,5 +21,5 @@ public sealed class ClinicBookWalkInPage
 
     // "Other patient: ID or email" finder (only patients with an earlier booking at the clinic are listed by default)
     public ILocator FindPatientInput => _page.Locator("input[name='find']");
-    public ILocator FindPatientButton => _page.GetByRole(AriaRole.Button, new() { Name = "Find patient", Exact = true });
+    public ILocator FindPatientButton => _page.GetByRole(AriaRole.Button, new() { Name = "Find", Exact = true });
 }

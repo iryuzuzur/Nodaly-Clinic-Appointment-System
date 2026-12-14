@@ -105,15 +105,17 @@ internal class DoctorScheduleManagementTests : NodalyTestBase
     public async Task TC14_GenerateOnlyCompleteAppointmentSlots()
     {
         var clinicPage = await CreateClinicSessionAsync();
-        await PrepareMondayScheduleAsync(clinicPage, (new TimeOnly(9, 0), new TimeOnly(11, 15)));
+        var schedule = await PrepareMondayScheduleAsync(clinicPage);
+        var added = await schedule.AddAsync(DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(11, 15), slotMinutes: 20);
+        Assert.That(added.IsError, Is.False, $"Setup: 20-minute availability must be accepted: {added.Text}");
 
         var (_, page) = await CreatePatientSessionAsync("A");
         var booking = new PatientBookingInteractions(page);
         await booking.OpenPickerAsync(DoctorA, DateA);
 
         var values = await PickerReader.GetOfferedTimeValuesAsync(page);
-        Assert.That(values, Is.EqualTo(new[] { "09:00", "09:30", "10:00", "10:30" }),
-            "Step 3: exactly four ordered slots; 11:00 is excluded because its full duration exceeds 11:15.");
+        Assert.That(values, Is.EqualTo(new[] { "09:00", "09:20", "09:40", "10:00", "10:20", "10:40" }),
+            "Step 3: exactly six ordered 20-minute slots; 11:00 is excluded because it would end at 11:20.");
         Assert.That(values, Does.Not.Contain("11:00"), "Step 3: 11:00 must not be offered.");
     }
 

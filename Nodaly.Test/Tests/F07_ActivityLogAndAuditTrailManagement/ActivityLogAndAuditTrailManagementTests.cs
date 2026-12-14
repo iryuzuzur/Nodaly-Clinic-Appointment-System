@@ -181,6 +181,11 @@ internal class ActivityLogAndAuditTrailManagementTests : NodalyTestBase
 
         await log.ResetAsync();
         var all = await log.GetRowsAsync();
+        while (await log.HasNextAsync())
+        {
+            await log.ClickNextAsync();
+            all.AddRange(await log.GetRowsAsync());
+        }
         Assert.Multiple(() =>
         {
             Assert.That(all.Count(r => r.Action == "QA-AUDIT-MATCH"), Is.EqualTo(1), "Step 3: L1 present once.");

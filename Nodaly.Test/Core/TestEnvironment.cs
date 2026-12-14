@@ -10,7 +10,7 @@ namespace Nodaly.AutomatedTests.Core;
 /// <summary>
 /// One-time, idempotent preparation of the common fixtures of the Test Plan, executed once per test run
 /// no matter how many feature fixtures call it. Everything is done through the application's own UI.
-///   * Doctor A has Monday availability covering 09:00 and 10:00 (the seed script creates no schedule)
+///   * Doctor A has Monday availability covering 09:00 and 10:00 (the QA seed creates this dedicated schedule)
 ///   * Doctor A's slots on Date A are not occupied by leftovers of an earlier, aborted run
 /// </summary>
 public static class TestEnvironment
@@ -39,9 +39,12 @@ public static class TestEnvironment
                 slotMinutes: TestSettings.SlotMinutes,
                 addUntil: new TimeOnly(12, 0));
 
-            if (TestSettings.ClearStaleBookings)
-                await new ClinicRequestsInteractions(page)
-                    .CancelActiveAppointmentsAsync(TestSettings.DoctorAName, ScheduleDates.DateA);
+            if (TestSettings.ClearStaleBookings && TestSettings.DoctorAName == "QA Common Doctor")
+            {
+                var requests = new ClinicRequestsInteractions(page);
+                await requests.CancelActiveAppointmentsAsync(TestSettings.DoctorAName, ScheduleDates.DateA);
+                await requests.CancelActiveAppointmentsAsync(TestSettings.DoctorAName, ScheduleDates.DateA.AddDays(7));
+            }
 
             _prepared = true;
         }
