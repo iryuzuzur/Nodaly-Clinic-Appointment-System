@@ -1,0 +1,36 @@
+﻿@using AppUser = Nodaly_Clinic_Appointment_System.Models.Nodaly.User
+@{
+    ViewData["Title"] = "Edit Account";
+    ViewData["Nav"] = "Users";
+    var u = (AppUser)ViewBag.U;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Edit account</h1>
+        <p>@AuthHelper.GetDisplayName(u) · @u.Role</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Users">Back to accounts</a>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="msg msg-err" role="alert">@ViewBag.Error</div>
+}
+
+<section class="panel">
+    <div class="panel-body">
+        <form method="post" asp-action="UserEdit" asp-route-id="@u.Id">
+            <div class="form-grid">
+                <div class="field full">
+                    <label for="email">Email address</label>
+                    <input id="email" type="email" name="email" class="input" value="@u.Email" required maxlength="150" />
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn" type="submit">Save changes</button>
+                <a class="btn btn-outline" asp-action="Users">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>

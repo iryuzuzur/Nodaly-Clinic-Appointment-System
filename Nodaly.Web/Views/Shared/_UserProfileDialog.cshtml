@@ -1,0 +1,165 @@
+@* Floating profile card for the admin lists. Any element with data-profile-url (a table row) opens it.
+   Details come from Admin/UserProfile. The recovery code stays hidden until "Show code" is pressed;
+   each press asks the server for the code, and the server writes an Activity Log entry for it. *@
+<dialog id="profileDialog" class="appt-dialog" aria-labelledby="profileTitle">
+    <form id="profileToken" method="post" style="display:none">@Html.AntiForgeryToken()</form>
+    <div class="appt-head">
+        <div>
+            <h2 id="profileTitle">Profile</h2>
+            <span id="profileRole" class="badge badge-info"></span>
+        </div>
+        <button type="button" class="appt-close" id="profileClose" aria-label="Close">&times;</button>
+    </div>
+    <div class="appt-body" id="profileBody"></div>
+    <div class="appt-foot"><button type="button" id="profileDone">Close</button></div>
+</dialog>
+<style>
+    .code-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .code-value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .1em; font-size: 1rem; background: #f3f7fa; border: 1px solid #dbe5eb; border-radius: 8px; padding: 6px 12px; user-select: all; }
+    .code-value.hidden-code { user-select: none; color: #8a99a4; }
+    .code-btn { font: inherit; font-size: .85rem; padding: 6px 14px; border-radius: 8px; cursor: pointer; border: 1px solid #007AAD; background: #007AAD; color: #fff; }
+    .code-btn.secondary { background: #fff; color: #007AAD; }
+    .code-btn[disabled] { opacity: .6; cursor: wait; }
+    .code-note { color: #5b6b76; font-size: .78rem; margin-top: 6px; }
+</style>
+<script>
+    (function () {
+        var dlg = document.getElementById('profileDialog');
+        if (!dlg) return;
+        var body = document.getElementById('profileBody');
+        var title = document.getElementById('profileTitle');
+        var roleBadge = document.getElementById('profileRole');
+        var token = document.querySelector('#profileToken input[name="__RequestVerificationToken"]');
+        var hideTimer = null;
+        var REVEAL_URL = '@(User.IsInRole("Admin") ? Url.Action("RevealRecoveryCode", new { id = 0 }) : "")';
+
+        function el(tag, cls, text) {
+            var e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text !== undefined && text !== null) e.textContent = text;
+            return e;
+        }
+        function row(parent, label, value, sub) {
+            var r = el('div', 'appt-row');
+            r.appendChild(el('div', 'appt-label', label));
+            var v = el('div', 'appt-value', value);
+            if (sub) v.appendChild(el('div', 'appt-sub', sub));
+            r.appendChild(v);
+            parent.appendChild(r);
+        }
+        function section(name) {
+            var s = el('div', 'appt-section');
+            s.appendChild(el('h3', null, name));
+            body.appendChild(s);
+            return s;
+        }
+
+        // ---- recovery code: hidden until the admin presses the button; every press is logged by the server
+        function buildCodeSection(d) {
+            var s = section('Recovery code');
+            if (!d.hasRecoveryCode) {
+                s.appendChild(el('div', 'appt-value', 'No recovery code on file for this account.'));
+                return;
+            }
+            var box = el('div', 'code-box');
+            var value = el('span', 'code-value hidden-code', '••••••••••••••••');
+            var btn = el('button', 'code-btn', 'Show code');
+            btn.type = 'button';
+            box.appendChild(value);
+            box.appendChild(btn);
+            s.appendChild(box);
+            s.appendChild(el('div', 'code-note', 'Each time the code is shown, it is recorded in the Activity Log.'));
+            var shown = false;
+
+            function hide() {
+                clearTimeout(hideTimer);
+                shown = false;
+                value.textContent = '••••••••••••••••';
+                value.className = 'code-value hidden-code';
+                btn.textContent = 'Show code';
+                btn.className = 'code-btn';
+                btn.disabled = false;
+            }
+            btn.addEventListener('click', function () {
+                if (shown) { hide(); return; }
+                btn.disabled = true;
+                var form = new URLSearchParams();
+                form.append('__RequestVerificationToken', token ? token.value : '');
+                fetch(REVEAL_URL.replace(/0$/, d.userId), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+                    credentials: 'same-origin',
+                    body: form.toString()
+                })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        shown = true;
+                        value.textContent = res.code || '(none)';
+                        value.className = 'code-value';
+                        btn.textContent = 'Hide code';
+                        btn.className = 'code-btn secondary';
+                        btn.disabled = false;
+                        clearTimeout(hideTimer);
+                        hideTimer = setTimeout(hide, 30000);   // hides itself after 30 seconds
+                    })
+                    .catch(function () {
+                        btn.disabled = false;
+                        value.textContent = 'Could not load the code';
+                    });
+            });
+        }
+
+        function render(d) {
+            body.textContent = '';
+            title.textContent = d.title;
+            roleBadge.textContent = d.role;
+
+            var s = section('Details');
+            d.fields.forEach(function (f) { row(s, f.label, f.value); });
+
+            var a = section('Account');
+            row(a, 'Status', d.active ? 'Active' : 'Inactive' + (d.locked ? ' · locked' : ''));
+            if (d.active && d.locked) row(a, 'Sign-in', 'Temporarily locked after failed attempts');
+            if (d.mustChangePassword) row(a, 'Password', 'Must be changed at next sign-in');
+            row(a, 'Created', d.created);
+
+            if (d.showRecovery) buildCodeSection(d);   // clinics never get this section
+        }
+
+        function open(url) {
+            clearTimeout(hideTimer);
+            body.textContent = '';
+            body.appendChild(el('p', 'appt-msg', 'Loading...'));
+            title.textContent = 'Profile';
+            roleBadge.textContent = '';
+            if (!dlg.open) dlg.showModal();
+            fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(render)
+                .catch(function () {
+                    body.textContent = '';
+                    body.appendChild(el('p', 'appt-msg', 'The profile could not be loaded. Please try again.'));
+                });
+        }
+
+        function closeDialog() { clearTimeout(hideTimer); body.textContent = ''; dlg.close(); }
+
+        var IGNORE = 'a, button, form, input, select, textarea, label';
+        document.addEventListener('click', function (e) {
+            var r = e.target.closest('[data-profile-url]');
+            if (!r || e.target.closest(IGNORE)) return;
+            open(r.getAttribute('data-profile-url'));
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            var r = e.target.closest && e.target.closest('[data-profile-url]');
+            if (!r || e.target !== r) return;
+            e.preventDefault();
+            open(r.getAttribute('data-profile-url'));
+        });
+        document.getElementById('profileClose').addEventListener('click', closeDialog);
+        document.getElementById('profileDone').addEventListener('click', closeDialog);
+        dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDialog(); });
+        dlg.addEventListener('close', function () { clearTimeout(hideTimer); body.textContent = ''; });
+    })();
+</script>

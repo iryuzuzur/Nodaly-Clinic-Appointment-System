@@ -1,0 +1,275 @@
+@* Shared by Clinic/Book (walk-ins) and Patient/RequestAppointment. Everything is driven by the query string:
+   patient (walk-ins only) -> doctor -> the doctor's schedule is shown -> date -> time and reason. *@
+@{
+    var doctors = (List<Doctor>)ViewBag.Doctors;
+    int? doctorId = ViewBag.DoctorId;
+    DateOnly? date = ViewBag.Date;
+    var slots = (List<TimeOnly>?)ViewBag.Slots;
+    var schedules = (List<DoctorSchedule>?)ViewBag.Schedules;
+    var blocks = (List<DoctorScheduleBlock>?)ViewBag.Blocks ?? new List<DoctorScheduleBlock>();
+    var walkin = ViewData["Walkin"] as bool? ?? false;
+    var patients = walkin ? (List<Patient>)ViewBag.Patients : new List<Patient>();
+    int? patientId = walkin ? (int?)ViewBag.PatientId : null;
+    var act = (string)ViewContext.RouteData.Values["action"]!;
+    var minDate = DateTime.Today.ToString("yyyy-MM-dd");
+
+    var patientReady = !walkin || patientId.HasValue;
+    var chosenPatient = patientId.HasValue ? patients.FirstOrDefault(p => p.Id == patientId.Value) : null;
+    var chosenDoctor = doctorId.HasValue ? doctors.FirstOrDefault(d => d.Id == doctorId.Value) : null;
+    var step = 0;
+
+    // The next dates on which the doctor works and is not fully blocked (bookings are checked when a date is opened)
+    var openDates = new List<DateOnly>();
+    if (schedules != null)
+    {
+        var from = DateOnly.FromDateTime(DateTime.Now);
+        for (var i = 0; i < 60 && openDates.Count < 14; i++)
+        {
+            var day = from.AddDays(i);
+            var windows = ScheduleHelper.WindowsFor(schedules, day);
+            if (windows.Count == 0) continue;
+            var free = ScheduleHelper.BuildOpenSlots(windows, blocks.Where(b => b.BlockDate == day), Array.Empty<TimeOnly>(), day, DateTime.Now);
+            if (free.Count > 0) openDates.Add(day);
+        }
+    }
+}
+
+@if (walkin)
+{
+    step++;
+    <section class="panel">
+        <div class="panel-head"><h2>@step. Choose the patient</h2></div>
+        <div class="panel-body">
+            <div class="patient-pick">
+                <form method="get" asp-action="@act" class="inline-form">
+                    <div class="field">
+                        <label for="patientId">Patient on record</label>
+                        <select id="patientId" name="patientId" class="select" required onchange="window.__nodalySkipLeaveGuard = true; this.form.submit()">
+                            <option value="">Select patient</option>
+                            @foreach (var p in patients)
+                            {
+                                <option value="@p.Id" selected="@(patientId == p.Id)">@p.FullName (#@p.Id)</option>
+                            }
+                        </select>
+                    </div>
+                </form>
+
+                <form method="get" asp-action="@act" class="inline-form">
+                    <div class="field">
+                        <label for="find">Other patient (ID or email)</label>
+                        <input id="find" name="find" class="input" placeholder="e.g. 12 or name@email.com" required />
+                    </div>
+                    <button class="btn btn-sm" type="submit">Find</button>
+                </form>
+
+                <div class="no-record">
+                    <span class="muted small">Not in the system yet?</span>
+                    <button type="button" class="btn btn-outline" data-open-new-patient>No record</button>
+                </div>
+            </div>
+
+            @if (chosenPatient != null)
+            {
+                <p class="muted small" style="margin:12px 0 0">Booking for <strong>@chosenPatient.FullName</strong> (#@chosenPatient.Id) · @chosenPatient.ContactNumber</p>
+            }
+        </div>
+    </section>
+}
+
+@if (patientReady)
+{
+    step++;
+    <section class="panel">
+        <div class="panel-head"><h2>@step. Choose a doctor</h2></div>
+        <div class="panel-body">
+            @if (doctors.Count == 0)
+            {
+                <div class="empty">No doctors are available for booking right now.</div>
+            }
+            else
+            {
+                <form method="get" asp-action="@act" class="inline-form">
+                    @if (walkin)
+                    {
+                        <input type="hidden" name="patientId" value="@patientId" />
+                    }
+                    <div class="field">
+                        <label for="doctorId">Doctor</label>
+                        <select id="doctorId" name="doctorId" class="select" required onchange="window.__nodalySkipLeaveGuard = true; this.form.submit()">
+                            <option value="">Select doctor</option>
+                            @foreach (var d in doctors)
+                            {
+                                <option value="@d.Id" selected="@(doctorId == d.Id)">@d.FullName · @d.Specialization · @d.Clinic.ClinicName</option>
+                            }
+                        </select>
+                    </div>
+                    <button class="btn" type="submit">Show schedule</button>
+                </form>
+            }
+        </div>
+    </section>
+}
+
+@if (patientReady && doctorId.HasValue && schedules != null)
+{
+    step++;
+    var weekly = schedules.Where(s => s.SpecificDate == null).ToList();
+    var dateList = schedules.Where(s => s.SpecificDate != null).Take(8).ToList();
+    var days = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
+    <section class="panel">
+        <div class="panel-head"><h2>@step. @(chosenDoctor?.FullName ?? "Doctor")'s schedule</h2></div>
+        @if (schedules.Count == 0)
+        {
+            <div class="empty">This doctor has no availability schedule yet, so no times can be booked.</div>
+        }
+        else
+        {
+            <div class="panel-body">
+                <div class="sched-grid">
+                    <div>
+                        <div class="muted small" style="margin-bottom:6px">Weekly hours</div>
+                        <table class="table sched-table">
+                            <tbody>
+                                @foreach (var day in days)
+                                {
+                                    var mine = weekly.Where(s => s.DayOfWeek == day).OrderBy(s => s.StartTime).ToList();
+                                    <tr>
+                                        <td style="width:110px">@day</td>
+                                        <td>
+                                            @if (mine.Count == 0)
+                                            {
+                                                <span class="muted">Not available</span>
+                                            }
+                                            else
+                                            {
+                                                foreach (var s in mine)
+                                                {
+                                                    <span class="badge badge-info" style="margin:0 6px 4px 0">@UiHelper.Time(s.StartTime) – @UiHelper.Time(s.EndTime)@(s.EffectiveFrom != null || s.EffectiveUntil != null ? " · " + UiHelper.Effective(s.EffectiveFrom, s.EffectiveUntil).ToLower() : "")</span>
+                                                }
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div>
+                        @if (dateList.Count > 0)
+                        {
+                            <div class="muted small" style="margin-bottom:6px">Special dates (replace the weekly hours that day)</div>
+                            <div style="margin-bottom:12px">
+                                @foreach (var s in dateList)
+                                {
+                                    <span class="badge badge-ok" style="margin:0 6px 6px 0">@UiHelper.Date(s.SpecificDate!.Value) · @UiHelper.Time(s.StartTime) – @UiHelper.Time(s.EndTime)</span>
+                                }
+                            </div>
+                        }
+
+                        <div class="muted small" style="margin-bottom:6px">Unavailable dates</div>
+                        @if (blocks.Count == 0)
+                        {
+                            <div class="muted">None announced.</div>
+                        }
+                        else
+                        {
+                            foreach (var bl in blocks.Take(12))
+                            {
+                                <span class="badge badge-warn" style="margin:0 6px 6px 0">@UiHelper.Date(bl.BlockDate) · @(bl.StartTime == new TimeOnly(0, 0) && bl.EndTime >= new TimeOnly(23, 59) ? "all day" : UiHelper.Time(bl.StartTime) + " – " + UiHelper.Time(bl.EndTime))@(string.IsNullOrWhiteSpace(bl.Reason) ? "" : " · " + bl.Reason)</span>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </section>
+
+    step++;
+    <section class="panel">
+        <div class="panel-head"><h2>@step. Choose a date</h2></div>
+        <div class="panel-body">
+            @if (openDates.Count > 0)
+            {
+                <div class="muted small" style="margin-bottom:6px">Upcoming days with availability</div>
+                <div style="margin-bottom:14px">
+                    @foreach (var od in openDates)
+                    {
+                        <a class="@(date == od ? "badge badge-ok" : "badge badge-info")" style="margin:0 6px 6px 0; text-decoration:none"
+                           asp-action="@act" asp-route-patientId="@patientId" asp-route-doctorId="@doctorId" asp-route-date="@od.ToString("yyyy-MM-dd")">@od.ToString("ddd, MMM d")</a>
+                    }
+                </div>
+            }
+            <form method="get" asp-action="@act" class="inline-form">
+                @if (walkin)
+                {
+                    <input type="hidden" name="patientId" value="@patientId" />
+                }
+                <input type="hidden" name="doctorId" value="@doctorId" />
+                <div class="field">
+                    <label for="date">@(openDates.Count > 0 ? "Or pick another date" : "Date")</label>
+                    <input id="date" type="date" name="date" min="@minDate" value="@(date?.ToString("yyyy-MM-dd"))" class="input" required />
+                </div>
+                <button class="btn" type="submit">Show available times</button>
+            </form>
+        </div>
+    </section>
+}
+
+@if (patientReady && doctorId.HasValue && date.HasValue)
+{
+    step++;
+    <section class="panel">
+        <div class="panel-head"><h2>@step. Pick a time on @UiHelper.Date(date.Value)</h2></div>
+        @if (slots == null || slots.Count == 0)
+        {
+            var dayBlocks = blocks.Where(x => x.BlockDate == date.Value).ToList();
+            <div class="empty">
+                No open times on that date. Try another date.
+                @if (dayBlocks.Count > 0)
+                {
+                    <div class="muted small" style="margin-top:6px">The doctor is unavailable on this date@(dayBlocks.Any(x => !string.IsNullOrWhiteSpace(x.Reason)) ? ": " + string.Join(", ", dayBlocks.Where(x => !string.IsNullOrWhiteSpace(x.Reason)).Select(x => x.Reason)) : "").</div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="panel-body">
+                <form asp-action="@act" method="post">
+                    <input type="hidden" name="doctorId" value="@doctorId" />
+                    <input type="hidden" name="date" value="@date.Value.ToString("yyyy-MM-dd")" />
+                    @if (walkin)
+                    {
+                        <input type="hidden" name="patientId" value="@patientId" />
+                    }
+
+                    <div class="slots">
+                        @foreach (var s in slots)
+                        {
+                            <label class="slot">
+                                <input type="radio" name="time" value="@s.ToString("HH:mm")" required />
+                                <span>@UiHelper.Time(s)</span>
+                            </label>
+                        }
+                    </div>
+
+                    <div class="field" style="margin-top:14px">
+                        <label for="reason">Reason for the visit</label>
+                        <textarea id="reason" name="reason" class="textarea" maxlength="500" required></textarea>
+                    </div>
+
+                    @if (walkin)
+                    {
+                        <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px">
+                            <input type="checkbox" name="approveNow" value="true" checked />
+                            Approve immediately (walk-in)
+                        </label>
+                    }
+
+                    <div class="form-actions">
+                        <button class="btn" type="submit">@(walkin ? "Book appointment" : "Submit request")</button>
+                    </div>
+                </form>
+            </div>
+        }
+    </section>
+}

@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Book Walk-in";
+    ViewData["Walkin"] = true;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Book a walk-in</h1>
+        <p>Choose the patient, then a doctor, check the doctor's schedule, and pick a date and time.</p>
+    </div>
+</div>
+
+<partial name="_BookingPicker" />
+<partial name="_NewPatientDialog" />

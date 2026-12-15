@@ -1,0 +1,55 @@
+@{
+    ViewData["Title"] = "Clinic Dashboard";
+    var clinic = (Clinic)ViewBag.Clinic;
+    var counts = (Dictionary<AppointmentStatus, int>)ViewBag.StatusCounts;
+    var today = (List<Appointment>)ViewBag.TodayList;
+}
+
+<div class="page-head">
+    <div>
+        <h1>@clinic.ClinicName</h1>
+        <p>Appointment requests, doctors and patients at a glance.</p>
+    </div>
+    <a class="btn" asp-action="Book">Book walk-in</a>
+</div>
+
+<div class="stats">
+    <a class="stat accent" asp-action="Requests" asp-route-status="Pending">
+        <div class="label">Pending requests</div>
+        <div class="value">@UiHelper.Count(counts, AppointmentStatus.Pending)</div>
+        <div class="hint"><span>review now</span></div>
+    </a>
+    <a class="stat" asp-action="Requests" asp-route-status="Approved"><div class="label">Today (approved)</div><div class="value">@ViewBag.TodayCount</div></a>
+    <a class="stat" asp-action="Requests" asp-route-status="Approved"><div class="label">Approved</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Approved)</div></a>
+    <a class="stat" asp-action="Requests" asp-route-status="Completed"><div class="label">Completed</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Completed)</div></a>
+    <a class="stat" asp-action="Requests" asp-route-status="Cancelled"><div class="label">Cancelled</div><div class="value">@UiHelper.Count(counts, AppointmentStatus.Cancelled)</div></a>
+</div>
+
+<div class="stats">
+    <a class="stat" asp-action="Doctors"><div class="label">Doctors</div><div class="value">@ViewBag.Doctors</div></a>
+    <a class="stat" asp-action="Doctors">
+        <div class="label">Doctor registrations</div>
+        <div class="value">@ViewBag.PendingDoctors</div>
+        <div class="hint"><span>awaiting your approval</span></div>
+    </a>
+    <a class="stat" asp-action="Patients"><div class="label">Active patients</div><div class="value">@ViewBag.Patients</div></a>
+</div>
+
+<section class="panel">
+        <div class="panel-head"><h2>Today's appointments</h2></div>
+        @if (today.Count == 0)
+        {
+            <div class="empty">Nothing scheduled for today.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Time</th><th>Patient</th><th>Doctor</th></tr></thead>
+                <tbody>
+                @foreach (var a in today)
+                {
+                    <tr class="row-link" tabindex="0" data-appt-url="@Url.Action("AppointmentDetails", new { id = a.Id })"><td>@UiHelper.Time(a.AppointmentTime)</td><td>@a.Patient.FullName</td><td>@a.Doctor.FullName</td></tr>
+                }
+                </tbody></table></div>
+        }
+    </section>

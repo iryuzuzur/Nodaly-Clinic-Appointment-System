@@ -1,0 +1,59 @@
+@{
+    ViewData["Title"] = "Reschedule Appointment";
+    ViewData["Nav"] = "Requests";
+    var a = (Appointment)ViewBag.Appt;
+    DateOnly? date = ViewBag.Date;
+    var slots = (List<TimeOnly>?)ViewBag.Slots;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Reschedule appointment #@a.Id</h1>
+        <p>@a.Patient.FullName with @a.Doctor.FullName · currently @UiHelper.Date(a.AppointmentDate), @UiHelper.Time(a.AppointmentTime)</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Requests">Back to requests</a>
+</div>
+
+<section class="panel">
+    <div class="panel-head"><h2>1. Choose a new date</h2></div>
+    <div class="panel-body">
+        <form method="get" asp-action="Reschedule" class="inline-form">
+            <input type="hidden" name="id" value="@a.Id" />
+            <div class="field">
+                <label for="date">Date</label>
+                <input id="date" type="date" name="date" min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                       value="@(date?.ToString("yyyy-MM-dd"))" class="input" required />
+            </div>
+            <button class="btn" type="submit">Show available times</button>
+        </form>
+    </div>
+</section>
+
+@if (date.HasValue)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>2. Pick a time on @UiHelper.Date(date.Value)</h2></div>
+        @if (slots == null || slots.Count == 0)
+        {
+            <div class="empty">No open times on that date. Try another date.</div>
+        }
+        else
+        {
+            <div class="panel-body">
+                <form asp-action="Reschedule" asp-route-id="@a.Id" method="post">
+                    <input type="hidden" name="date" value="@date.Value.ToString("yyyy-MM-dd")" />
+                    <div class="slots">
+                        @foreach (var s in slots)
+                        {
+                            <label class="slot">
+                                <input type="radio" name="time" value="@s.ToString("HH:mm")" required />
+                                <span>@UiHelper.Time(s)</span>
+                            </label>
+                        }
+                    </div>
+                    <div class="form-actions"><button class="btn" type="submit">Confirm new time</button></div>
+                </form>
+            </div>
+        }
+    </section>
+}

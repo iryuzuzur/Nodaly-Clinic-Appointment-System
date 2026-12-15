@@ -1,0 +1,53 @@
+@{
+    ViewData["Title"] = "Doctors";
+    var rows = (List<Doctor>)ViewBag.Rows;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Doctors</h1>
+        <p>Doctor profiles across all clinics. Deactivating a doctor keeps their past records.</p>
+    </div>
+    <a class="btn" asp-action="DoctorCreate">Add doctor</a>
+</div>
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No doctors registered yet.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Doctor</th><th>Specialization</th><th>License</th><th>Clinic</th><th>Registration</th><th>Account</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var d in rows)
+                    {
+                        <tr class="row-link" tabindex="0" data-profile-url="@Url.Action("UserProfile", new { id = d.UserId })">
+                            <td><strong>@d.FullName</strong><div class="muted small">@d.User.Email · @d.ContactNumber</div></td>
+                            <td>@d.Specialization</td>
+                            <td>@d.LicenseNumber</td>
+                            <td>@d.Clinic.ClinicName</td>
+                            <td><span class="@UiHelper.Badge(d.ApprovalStatus)">@d.ApprovalStatus</span></td>
+                            <td><span class="@(d.User.IsActive ? "badge badge-ok" : "badge badge-off")">@(d.User.IsActive ? "Active" : "Inactive")</span></td>
+                            <td>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap">
+                                    <a class="btn btn-sm btn-outline" asp-action="DoctorEdit" asp-route-id="@d.Id">Edit</a>
+                                    <a class="btn btn-sm btn-outline" asp-action="Schedule" asp-route-id="@d.Id">Schedule (@(d.Schedules.Count(s => s.IsActive)))</a>
+                                    <form asp-action="ToggleActive" asp-route-id="@d.UserId" method="post"
+                                          onsubmit="return confirm('@(d.User.IsActive ? "Deactivate" : "Activate") this doctor?');">
+                                        <input type="hidden" name="returnTo" value="Doctors" />
+                                        <button class="btn btn-sm @(d.User.IsActive ? "btn-danger" : "")">@(d.User.IsActive ? "Deactivate" : "Activate")</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<partial name="_UserProfileDialog" />

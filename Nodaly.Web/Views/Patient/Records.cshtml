@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "My Records";
+    var rows = (List<ConsultationRecord>)ViewBag.Rows;
+}
+
+<div class="page-head">
+    <div>
+        <h1>My consultation records</h1>
+        <p>Read-only. Only you and the doctor who wrote a record can see its diagnosis and notes.</p>
+    </div>
+</div>
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">You have no consultation records yet.</div>
+    }
+    else
+    {
+        foreach (var r in rows)
+        {
+            <div class="record">
+                <h3>@UiHelper.Date(r.ConsultationDate) · @r.Appointment.Doctor.FullName <span class="muted small">(@r.Appointment.Doctor.Specialization)</span></h3>
+                <div class="muted small">Diagnosis</div>
+                <div class="text">@r.Diagnosis</div>
+                <div class="muted small">Treatment notes</div>
+                <div class="text">@r.TreatmentNotes</div>
+            </div>
+        }
+    }
+</section>

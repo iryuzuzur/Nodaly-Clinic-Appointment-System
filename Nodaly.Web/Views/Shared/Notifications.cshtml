@@ -1,0 +1,21 @@
+@model Nodaly_Clinic_Appointment_System.Models.ViewModels.NotificationsViewModel
+@{
+    Layout = "_DashboardLayout";
+    ViewData["Title"] = "Notifications";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Notifications</h1>
+        <p>Items waiting for your action and recent updates.</p>
+    </div>
+</div>
+
+<partial name="_NotificationsContent" model="Model" />
+<script>
+    // actions on this page also return to it
+    document.addEventListener('submit', function (e) {
+        var f = e.target.querySelector && e.target.querySelector('input[name="returnUrl"]');
+        if (f) f.value = location.pathname + location.search;
+    }, true);
+</script>

@@ -1,0 +1,50 @@
+@{
+    ViewData["Title"] = "Activity Log";
+    var rows = (List<ActivityLog>)ViewBag.Rows;
+    var q = (string?)ViewBag.Q ?? "";
+    int page = ViewBag.Page, pages = ViewBag.Pages, total = ViewBag.Total;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Activity log</h1>
+        <p>Who did what, and when. @total entries.</p>
+    </div>
+</div>
+
+<form method="get" class="toolbar">
+    <input type="text" name="q" value="@q" class="input" placeholder="Search action or email" />
+    <button class="btn btn-sm">Search</button>
+    <a class="btn btn-sm btn-outline" asp-action="ActivityLog">Reset</a>
+</form>
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No activity found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>When</th><th>User</th><th>Action</th><th>Record</th></tr></thead>
+                <tbody>
+                    @foreach (var l in rows)
+                    {
+                        <tr>
+                            <td class="muted">@UiHelper.Stamp(l.ActionTime)</td>
+                            <td>@(l.User?.Email ?? "—")</td>
+                            <td>@l.Action</td>
+                            <td class="muted">@(l.TableName != null ? $"{l.TableName} #{l.RecordId}" : "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="pager">
+            <span>Page @(page) of @pages</span>
+            @if (page > 1) { <a class="btn btn-sm btn-outline" asp-action="ActivityLog" asp-route-q="@q" asp-route-page="@(page - 1)">Previous</a> }
+            @if (page < pages) { <a class="btn btn-sm btn-outline" asp-action="ActivityLog" asp-route-q="@q" asp-route-page="@(page + 1)">Next</a> }
+        </div>
+    }
+</section>

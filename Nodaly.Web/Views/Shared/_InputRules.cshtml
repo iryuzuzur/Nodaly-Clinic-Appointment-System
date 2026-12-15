@@ -1,0 +1,23 @@
+@* Keeps name and contact number boxes clean while typing (the server checks them again).
+   data-rule="name"  : letters and spaces only
+   data-rule="phone" : digits only, at most 11 *@
+<script>
+    (function () {
+        function clean(rule, v) {
+            if (rule === 'phone') return v.replace(/\D/g, '').slice(0, 11);
+            if (rule === 'name') return v.replace(/[^\p{L} ]/gu, '').replace(/ {2,}/g, ' ').replace(/^ /, '');
+            return v;
+        }
+        document.addEventListener('input', function (e) {
+            var t = e.target;
+            var rule = t && t.getAttribute && t.getAttribute('data-rule');
+            if (!rule) return;
+            var cleaned = clean(rule, t.value);
+            if (cleaned === t.value) return;
+            var pos = null;
+            try { pos = t.selectionStart - (t.value.length - cleaned.length); } catch (x) { }
+            t.value = cleaned;
+            try { if (pos !== null) t.setSelectionRange(Math.max(0, pos), Math.max(0, pos)); } catch (x) { }
+        });
+    })();
+</script>
