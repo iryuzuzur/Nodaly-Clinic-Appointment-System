@@ -1,11 +1,97 @@
 @{
     var dot = (bool)ViewBag.Dot;
     var label = dot ? "Notifications (needs attention)" : "Notifications";
+    var panelUrl = Url.Action("NotificationsPanel", (string)ViewBag.Role);
 }
-<a class="notif-bell @((bool)ViewBag.Active ? "active" : "")" asp-controller="@ViewBag.Role" asp-action="Notifications" title="@label" aria-label="@label">
+<a class="notif-bell @((bool)ViewBag.Active ? "active" : "")" id="notifBell" asp-controller="@ViewBag.Role" asp-action="Notifications"
+   title="@label" aria-label="@label" aria-haspopup="true" aria-expanded="false" data-panel-url="@panelUrl">
     <i class="bi bi-bell" aria-hidden="true"></i>
     @if (dot)
     {
-        <span class="notif-dot" aria-hidden="true"></span>
+        <span class="notif-dot" id="notifDot" aria-hidden="true"></span>
     }
 </a>
+<div class="notif-panel" id="notifPanel" role="dialog" aria-label="Notifications" hidden>
+    <div class="notif-panel-head">
+        <strong>Notifications</strong>
+        <button type="button" class="notif-panel-close" id="notifClose" aria-label="Close notifications">&times;</button>
+    </div>
+    <div class="notif-panel-body" id="notifBody"></div>
+</div>
+<style>
+    .notif-panel { position: fixed; z-index: 300; width: min(94vw, 430px); max-height: min(78vh, 620px); display: flex; flex-direction: column; background: #fff; color: #1d2b34; border: 1px solid #dbe5eb; border-radius: 14px; box-shadow: 0 22px 54px rgba(15, 30, 40, .26); overflow: hidden; }
+    .notif-panel[hidden] { display: none; }
+    .notif-panel-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 10px; border-bottom: 1px solid #e3eaef; }
+    .notif-panel-close { border: 0; background: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #5b6b76; padding: 0 4px; }
+    .notif-panel-body { overflow: auto; min-height: 0; padding: 4px 0 8px; }
+    .notif-panel-body .panel { border: 0; box-shadow: none; border-radius: 0; margin: 0; border-bottom: 1px solid #eef2f5; }
+    .notif-panel-body .panel:last-child { border-bottom: 0; }
+    .notif-panel-body .panel-head { padding-left: 16px; padding-right: 16px; }
+    .notif-panel-body .notif-list li { padding-left: 16px; padding-right: 16px; flex-wrap: wrap; gap: 8px; }
+    .notif-panel-body .empty, .notif-msg { padding: 22px 16px; color: #5b6b76; margin: 0; }
+</style>
+<script>
+    (function () {
+        var bell = document.getElementById('notifBell');
+        var panel = document.getElementById('notifPanel');
+        var body = document.getElementById('notifBody');
+        if (!bell || !panel) return;
+
+        function place() {
+            var r = bell.getBoundingClientRect();
+            panel.style.top = Math.round(r.bottom + 10) + 'px';
+            var right = Math.max(8, Math.round(window.innerWidth - r.right));
+            panel.style.right = right + 'px';
+            panel.style.left = 'auto';
+        }
+        function isOpen() { return !panel.hidden; }
+        function close() { panel.hidden = true; bell.setAttribute('aria-expanded', 'false'); }
+
+        function load() {
+            body.innerHTML = '<p class="notif-msg">Loading...</p>';
+            fetch(bell.getAttribute('data-panel-url'), { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+                .then(function (html) {
+                    body.innerHTML = html;           // our own server-rendered, already-encoded markup
+                    var root = body.querySelector('.notif-root');
+                    var dot = document.getElementById('notifDot');
+                    // opening marks the updates as seen; the dot stays only while something still needs action
+                    if (dot && root && root.getAttribute('data-actions') === '0') dot.remove();
+                })
+                .catch(function () { body.innerHTML = '<p class="notif-msg">Notifications could not be loaded. Please try again.</p>'; });
+        }
+        function open() {
+            place();
+            panel.hidden = false;
+            bell.setAttribute('aria-expanded', 'true');
+            load();
+        }
+
+        bell.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (isOpen()) close(); else open();
+        });
+        document.getElementById('notifClose').addEventListener('click', close);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isOpen()) close(); });
+        document.addEventListener('click', function (e) {
+            if (!isOpen()) return;
+            if (panel.contains(e.target) || bell.contains(e.target)) return;
+            if (e.target.closest('dialog')) return;     // clicks inside popups opened from the panel
+            close();
+        });
+        window.addEventListener('resize', function () { if (isOpen()) place(); });
+
+        // A button inside the panel was pressed: send the user back to this page afterwards and reopen the panel
+        panel.addEventListener('submit', function (e) {
+            var f = e.target.querySelector('input[name="returnUrl"]');
+            if (f) f.value = location.pathname + location.search;
+            close();
+        }, true);
+        try {
+            if (sessionStorage.getItem('nodalyNotifOpen') === '1') {
+                sessionStorage.removeItem('nodalyNotifOpen');
+                open();
+            }
+        } catch (x) { }
+    })();
+</script>

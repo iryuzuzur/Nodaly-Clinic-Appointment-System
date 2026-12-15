@@ -34,7 +34,7 @@
                 </div>
                 <div class="field">
                     <label for="owner">Owner</label>
-                    <input id="owner" type="text" name="owner" class="input" value="@c.ContactPerson" required maxlength="100" />
+                    <input data-rule="name" pattern="\p{L}+( \p{L}+)*" title="Letters and spaces only (no numbers or special characters)" id="owner" type="text" name="owner" class="input" value="@c.ContactPerson" required maxlength="100" />
                 </div>
                 <div class="field">
                     <label for="email">Owner email</label>
@@ -43,7 +43,7 @@
                 </div>
                 <div class="field">
                     <label for="contactNumber">Owner contact number</label>
-                    <input id="contactNumber" type="tel" name="contactNumber" class="input" value="@c.ContactNumber" required maxlength="20" />
+                    <input data-rule="phone" inputmode="numeric" pattern="\d{11}" minlength="11" maxlength="11" title="Exactly 11 digits, numbers only" id="contactNumber" type="tel" name="contactNumber" class="input" value="@c.ContactNumber" required />
                 </div>
             </div>
             <div class="form-actions"><button class="btn" type="submit">Save changes</button></div>

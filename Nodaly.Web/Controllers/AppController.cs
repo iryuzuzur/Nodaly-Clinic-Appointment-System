@@ -39,16 +39,37 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         protected string BackTo(string fallback) =>
             Request.Form["returnTo"] == "Notifications" ? "Notifications" : fallback;
 
+        // Forms in the floating notifications panel post the page the user was on, so they land back there
+        private string? ReturnUrl
+        {
+            get
+            {
+                var url = Request.HasFormContentType ? Request.Form["returnUrl"].ToString() : "";
+                return !string.IsNullOrEmpty(url) && Url.IsLocalUrl(url) ? url : null;
+            }
+        }
+
         protected IActionResult Done(string message, string action, object? routeValues = null)
         {
             TempData["Success"] = message;
-            return RedirectToAction(action, routeValues);
+            return ReturnUrl is { } back ? LocalRedirect(back) : RedirectToAction(action, routeValues);
         }
 
         protected IActionResult Fail(string message, string action, object? routeValues = null)
         {
             TempData["Error"] = message;
-            return RedirectToAction(action, routeValues);
+            return ReturnUrl is { } back ? LocalRedirect(back) : RedirectToAction(action, routeValues);
+        }
+
+        // Content of the floating notifications panel (the same lists as the Notifications page)
+        [HttpGet]
+        public async Task<IActionResult> NotificationsPanel()
+        {
+            var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+            var model = await NotificationHelper.BuildAsync(_db, role, UserId, NotificationHelper.LastSeen(Request, UserId));
+            NotificationHelper.MarkSeen(Response, UserId);
+            Response.Headers.CacheControl = "no-store";
+            return PartialView("_NotificationsContent", model);
         }
     }
 }

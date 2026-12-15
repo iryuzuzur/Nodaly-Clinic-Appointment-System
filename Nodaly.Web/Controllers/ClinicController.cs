@@ -530,5 +530,25 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             if (a == null) return NotFound();
             return Json(AppointmentDetailsHelper.Build(a, "Clinic"));
         }
+
+        // ---------------- Profile popup (doctors and patients) ----------------
+
+        // Details of one of this clinic's own doctors or patients. No recovery code and no security details.
+        [HttpGet]
+        public async Task<IActionResult> UserProfile(int id)
+        {
+            var u = await _db.Users
+                .Include(x => x.Patient)
+                .Include(x => x.Doctor).ThenInclude(d => d.Clinic)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (u == null) return NotFound();
+
+            var ownDoctor = u.Doctor != null && u.Doctor.ClinicId == _clinic.Id;
+            var ownPatient = u.Patient != null && await ClinicPatients().AnyAsync(p => p.Id == u.Patient.Id);
+            if (!ownDoctor && !ownPatient) return NotFound();
+
+            Response.Headers.CacheControl = "no-store";
+            return Json(UserProfileHelper.Build(u, forAdmin: false));
+        }
     }
 }

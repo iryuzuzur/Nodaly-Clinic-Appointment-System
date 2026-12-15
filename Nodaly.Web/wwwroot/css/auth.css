@@ -109,7 +109,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 6px; min-width: 0; }
 .auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(27,106,228,.14); }
 textarea.auth-input { min-height: 90px; resize: vertical; }
 
-.auth-options { display: flex; align-items: center; margin: 2px 0 16px; color: var(--muted); font-size: 13px; }
+.auth-options { display: flex; justify-content: space-between; width: 100%; align-items: center; margin: 2px 0 16px; color: var(--muted); font-size: 13px; }
 .auth-options label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 
 .auth-button, button.auth-button {
@@ -154,6 +154,7 @@ textarea.auth-input { min-height: 90px; resize: vertical; }
 /* ---------- Plain links under forms (Back etc.) ---------- */
 
 .auth-form-content form > a { display: inline-block; margin-left: 12px; font-size: 13px; font-weight: 600; }
+.back-link { display: block; margin-top: 20px; }
 
 /* ---------- Responsive ---------- */
 

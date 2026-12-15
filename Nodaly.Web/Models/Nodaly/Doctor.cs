@@ -14,6 +14,8 @@ namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
         public int Id { get; set; }
 
         [Required, StringLength(100)]
+
+        [RegularExpression(@"^\p{L}+( \p{L}+)*$", ErrorMessage = "Name can only contain letters and spaces (no numbers or special characters).")]
         public string FullName { get; set; } = string.Empty;
 
         [Required, StringLength(100)]
@@ -22,7 +24,8 @@ namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
         [Required, StringLength(50)]
         public string LicenseNumber { get; set; } = string.Empty;
 
-        [Required, Phone, StringLength(20)]
+        [Required]
+        [RegularExpression(@"^\d{11}$", ErrorMessage = "Contact number must be exactly 11 digits (numbers only).")]
         public string ContactNumber { get; set; } = string.Empty;
 
         // The clinic the doctor registered under must accept the doctor (see SQL/dbsetup_proposed_changes.sql)

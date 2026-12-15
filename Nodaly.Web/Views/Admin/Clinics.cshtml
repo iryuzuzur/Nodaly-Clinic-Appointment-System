@@ -28,7 +28,7 @@
                 <tbody>
                     @foreach (var c in rows)
                     {
-                        <tr>
+                        <tr class="row-link" tabindex="0" data-profile-url="@Url.Action("UserProfile", new { id = c.UserId })">
                             <td>
                                 <strong>@c.ClinicName</strong>
                                 <div class="muted small">@c.Address</div>
@@ -67,3 +67,5 @@
         </div>
     }
 </section>
+
+<partial name="_UserProfileDialog" />

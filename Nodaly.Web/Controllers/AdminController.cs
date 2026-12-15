@@ -521,5 +521,35 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             if (a == null) return NotFound();
             return Json(AppointmentDetailsHelper.Build(a, "Admin"));
         }
+
+        // ---------------- Profile popup + recovery code ----------------
+
+        // Details of any account, opened from the Users / Patients / Doctors / Clinics lists. No recovery code in here.
+        [HttpGet]
+        public async Task<IActionResult> UserProfile(int id)
+        {
+            var u = await _db.Users
+                .Include(x => x.Admin).Include(x => x.Clinic).Include(x => x.Patient)
+                .Include(x => x.Doctor).ThenInclude(d => d.Clinic)
+                .FirstOrDefaultAsync(x => x.Id == id);
+            if (u == null) return NotFound();
+
+            Response.Headers.CacheControl = "no-store";
+            return Json(UserProfileHelper.Build(u));
+        }
+
+        // Every press of "Show code" lands here. The view is written to the Activity Log first
+        // (the code itself is never logged), and only then is the code returned.
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> RevealRecoveryCode(int id)
+        {
+            var u = await _db.Users.FirstOrDefaultAsync(x => x.Id == id);
+            if (u == null) return NotFound();
+
+            await LogAsync($"Viewed the recovery code of {u.Role} account {u.Email}", "Users", u.Id);
+
+            Response.Headers.CacheControl = "no-store";
+            return Json(new { code = u.RecoveryCode });
+        }
     }
 }

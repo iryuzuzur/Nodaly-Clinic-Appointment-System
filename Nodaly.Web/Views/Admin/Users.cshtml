@@ -39,7 +39,7 @@
                 <tbody>
                     @foreach (var u in rows)
                     {
-                        <tr>
+                        <tr class="row-link" tabindex="0" data-profile-url="@Url.Action("UserProfile", new { id = u.Id })">
                             <td>@AuthHelper.GetDisplayName(u)</td>
                             <td>@u.Email</td>
                             <td>@u.Role</td>
@@ -75,3 +75,5 @@
         </div>
     }
 </section>
+
+<partial name="_UserProfileDialog" />

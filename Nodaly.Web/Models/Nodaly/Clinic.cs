@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Numerics;
 
 namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
@@ -18,9 +18,12 @@ namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
         public string ClinicName { get; set; } = string.Empty;
 
         [Required, StringLength(100)]
+
+        [RegularExpression(@"^\p{L}+( \p{L}+)*$", ErrorMessage = "Name can only contain letters and spaces (no numbers or special characters).")]
         public string ContactPerson { get; set; } = string.Empty;
 
-        [Required, Phone, StringLength(20)]
+        [Required]
+        [RegularExpression(@"^\d{11}$", ErrorMessage = "Contact number must be exactly 11 digits (numbers only).")]
         public string ContactNumber { get; set; } = string.Empty;
 
         [Required, StringLength(250)]

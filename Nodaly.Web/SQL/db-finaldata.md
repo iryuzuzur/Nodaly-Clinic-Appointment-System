@@ -1,9 +1,45 @@
+-- RUN TO CLEAR TABLES
+
+USE clinic_db;
+
+SET FOREIGN_KEY_CHECKS = 0;
+
+TRUNCATE TABLE ConsultationRecords;
+TRUNCATE TABLE Appointments;
+TRUNCATE TABLE DoctorScheduleBlocks;
+TRUNCATE TABLE DoctorSchedules;
+TRUNCATE TABLE ActivityLogs;
+TRUNCATE TABLE Doctors;
+TRUNCATE TABLE Patients;
+TRUNCATE TABLE Clinics;
+TRUNCATE TABLE Admins;
+TRUNCATE TABLE Users;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- check: every table should show 0
+SELECT 'Users' AS TableName, COUNT(*) AS Rows_ FROM Users
+UNION ALL SELECT 'Admins', COUNT(*) FROM Admins
+UNION ALL SELECT 'Clinics', COUNT(*) FROM Clinics
+UNION ALL SELECT 'Doctors', COUNT(*) FROM Doctors
+UNION ALL SELECT 'Patients', COUNT(*) FROM Patients
+UNION ALL SELECT 'DoctorSchedules', COUNT(*) FROM DoctorSchedules
+UNION ALL SELECT 'DoctorScheduleBlocks', COUNT(*) FROM DoctorScheduleBlocks
+UNION ALL SELECT 'Appointments', COUNT(*) FROM Appointments
+UNION ALL SELECT 'ConsultationRecords', COUNT(*) FROM ConsultationRecords
+UNION ALL SELECT 'ActivityLogs', COUNT(*) FROM ActivityLogs;
+
+-- TO CLEAR TABLES HA
+
 USE clinic_db;
 
 -- ============================================================
 -- NODALY DEMO SEED DATA
 -- Password for EVERY account: Pass1234
--- Needs: the original tables + the flexible-scheduling migration.
+-- Needs: the original tables + the flexible-scheduling migration
+-- + the Users.RecoveryCode column (already in a fresh schema; on an older one run once:
+--   ALTER TABLE Users ADD COLUMN RecoveryCode VARCHAR(32) NULL;)
+-- Every account has its own recovery code for Forgot Password; the VERIFY query at the end lists them.
 -- Run once on a fresh/test database. Dates are relative to today,
 -- so upcoming appointments always line up with the schedules.
 -- To remove everything again, run the cleanup script.
@@ -23,19 +59,19 @@ SET @next_sat = DATE_ADD(@today, INTERVAL ((7 + 5 - WEEKDAY(@today) - 1) % 7 + 1
 -- ------------------------------------------------------------
 -- 1. Users (3 admins, 3 clinics, 3 doctors, 3 patients)
 -- ------------------------------------------------------------
-INSERT INTO Users (Email, PasswordHash, Role, IsActive, CreatedAt) VALUES
-('admin1@demo.nodaly.ph',   'AQAAAAIAAYagAAAAEMsDwQ3dpEUQ4T++xUb3KwyjLLuLzmFeqtUqyQFXFiiVl5UkPw64RYVWdWc5DnTD4w==',   'Admin',   1, NOW() - INTERVAL 90 DAY),
-('admin2@demo.nodaly.ph',   'AQAAAAIAAYagAAAAECcdMpdOvPQvUCEbqY0Xvb8m1VrzHEqBf0AbzYy9ePPQ7MypBYIcKcdIcNxiFXb9xQ==',   'Admin',   1, NOW() - INTERVAL 90 DAY),
-('admin3@demo.nodaly.ph',   'AQAAAAIAAYagAAAAEKMACFviJGn2OlwEtlb9rS50+yblFneZSRxsAH4o/vZdKZndCspAAQBX3b7bLpj1tQ==',   'Admin',   1, NOW() - INTERVAL 90 DAY),
-('clinic1@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEEf4Awy9ewbTV7YK8OSXjqUKB7+S67uhCtm84uBaFkU090NM4Qxli7iRIO9qYP/FHA==',  'Clinic',  1, NOW() - INTERVAL 45 DAY),
-('clinic2@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEOCmo5euCRJHcAmcKoMUflxDUsYWO0TN6bO04C4j9cti8adYBHDctN94qojyYq/dsA==',  'Clinic',  1, NOW() - INTERVAL 44 DAY),
-('clinic3@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEEazueXoWpw5f27NUl9xl+j9blLoCPgFC4JvOF2AgHuBdLFi0n5AcJGAwDPp2IWEIQ==',  'Clinic',  1, NOW() - INTERVAL 43 DAY),
-('doctor1@demo.nodaly.ph',  'AQAAAAIAAYagAAAAECEYuBl0gHH41brFHAIitM9v3HVpz3k97JupCT5XrN6ssFN08eQrO1encSXVd1/ElA==',  'Doctor',  1, NOW() - INTERVAL 40 DAY),
-('doctor2@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEFvMcNM2pInMwwG1JOdwKn/sRtoRsvz5vx1y8Uu4hKfjbUyL1SPbToheclpLRkVijQ==',  'Doctor',  1, NOW() - INTERVAL 39 DAY),
-('doctor3@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEID6opYt5WwM1QCjD1gCFFplxV93vZbem3XHqwaLv1OsQl4qsFwmt6e/sQLr5iONQg==',  'Doctor',  1, NOW() - INTERVAL 38 DAY),
-('patient1@demo.nodaly.ph', 'AQAAAAIAAYagAAAAEHE12EFAalfs0yWk1H4EpLdstPlInK5n7zsypLzGsDeZUpjVtXIDISiNPKjpKTIglQ==', 'Patient', 1, NOW() - INTERVAL 30 DAY),
-('patient2@demo.nodaly.ph', 'AQAAAAIAAYagAAAAEFu6DJSXMifbTHXJlW23hgHzWLIzZDCinyRrLrBJW+zHlAooqtEu/oZl/8FJSh2k7Q==', 'Patient', 1, NOW() - INTERVAL 29 DAY),
-('patient3@demo.nodaly.ph', 'AQAAAAIAAYagAAAAENqbZXsDuJLSQvVg5pjFKigxCXzeKDpD6+FINOPZ5ood4tFFZwbY9H6uxBcyrCv2NA==', 'Patient', 1, NOW() - INTERVAL 28 DAY);
+INSERT INTO Users (Email, PasswordHash, Role, IsActive, CreatedAt, RecoveryCode) VALUES
+('admin1@demo.nodaly.ph',   'AQAAAAIAAYagAAAAEMsDwQ3dpEUQ4T++xUb3KwyjLLuLzmFeqtUqyQFXFiiVl5UkPw64RYVWdWc5DnTD4w==',   'Admin',   1, NOW() - INTERVAL 90 DAY, 'HzkizauMkDqBaMjy'),
+('admin2@demo.nodaly.ph',   'AQAAAAIAAYagAAAAECcdMpdOvPQvUCEbqY0Xvb8m1VrzHEqBf0AbzYy9ePPQ7MypBYIcKcdIcNxiFXb9xQ==',   'Admin',   1, NOW() - INTERVAL 90 DAY, 'YdeWCBkY4fbwauYJ'),
+('admin3@demo.nodaly.ph',   'AQAAAAIAAYagAAAAEKMACFviJGn2OlwEtlb9rS50+yblFneZSRxsAH4o/vZdKZndCspAAQBX3b7bLpj1tQ==',   'Admin',   1, NOW() - INTERVAL 90 DAY, 'VfnNxYvdqPLwVCWX'),
+('clinic1@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEEf4Awy9ewbTV7YK8OSXjqUKB7+S67uhCtm84uBaFkU090NM4Qxli7iRIO9qYP/FHA==',  'Clinic',  1, NOW() - INTERVAL 45 DAY, '6kgLXWjCeRCD6RtX'),
+('clinic2@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEOCmo5euCRJHcAmcKoMUflxDUsYWO0TN6bO04C4j9cti8adYBHDctN94qojyYq/dsA==',  'Clinic',  1, NOW() - INTERVAL 44 DAY, 'jErY3dBxEEabKY3n'),
+('clinic3@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEEazueXoWpw5f27NUl9xl+j9blLoCPgFC4JvOF2AgHuBdLFi0n5AcJGAwDPp2IWEIQ==',  'Clinic',  1, NOW() - INTERVAL 43 DAY, 'dGsHL7K5CccQhEvB'),
+('doctor1@demo.nodaly.ph',  'AQAAAAIAAYagAAAAECEYuBl0gHH41brFHAIitM9v3HVpz3k97JupCT5XrN6ssFN08eQrO1encSXVd1/ElA==',  'Doctor',  1, NOW() - INTERVAL 40 DAY, 'kvKuGzeJTzJYsx9B'),
+('doctor2@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEFvMcNM2pInMwwG1JOdwKn/sRtoRsvz5vx1y8Uu4hKfjbUyL1SPbToheclpLRkVijQ==',  'Doctor',  1, NOW() - INTERVAL 39 DAY, 'M2RadZKqzepBYssA'),
+('doctor3@demo.nodaly.ph',  'AQAAAAIAAYagAAAAEID6opYt5WwM1QCjD1gCFFplxV93vZbem3XHqwaLv1OsQl4qsFwmt6e/sQLr5iONQg==',  'Doctor',  1, NOW() - INTERVAL 38 DAY, '4ixfb9FnUTbGg9FU'),
+('patient1@demo.nodaly.ph', 'AQAAAAIAAYagAAAAEHE12EFAalfs0yWk1H4EpLdstPlInK5n7zsypLzGsDeZUpjVtXIDISiNPKjpKTIglQ==', 'Patient', 1, NOW() - INTERVAL 30 DAY, 'Rhuv43iiNwybBkXi'),
+('patient2@demo.nodaly.ph', 'AQAAAAIAAYagAAAAEFu6DJSXMifbTHXJlW23hgHzWLIzZDCinyRrLrBJW+zHlAooqtEu/oZl/8FJSh2k7Q==', 'Patient', 1, NOW() - INTERVAL 29 DAY, 'GRw5iJv4m7PNLB6X'),
+('patient3@demo.nodaly.ph', 'AQAAAAIAAYagAAAAENqbZXsDuJLSQvVg5pjFKigxCXzeKDpD6+FINOPZ5ood4tFFZwbY9H6uxBcyrCv2NA==', 'Patient', 1, NOW() - INTERVAL 28 DAY, 'RazKf8vT8TjrVCQi');
 
 SET @u_admin1   = (SELECT Id FROM Users WHERE Email = 'admin1@demo.nodaly.ph');
 SET @u_admin2   = (SELECT Id FROM Users WHERE Email = 'admin2@demo.nodaly.ph');
@@ -216,9 +252,9 @@ INSERT INTO ActivityLogs (UserId, Action, TableName, RecordId, ActionTime) VALUE
 -- approved (clinic by an admin, doctor by Visayas Family Care Clinic).
 -- Skip this section if you want exactly three accounts per role.
 -- ============================================================
-INSERT INTO Users (Email, PasswordHash, Role, IsActive, CreatedAt) VALUES
-('clinic.pending@demo.nodaly.ph', 'AQAAAAIAAYagAAAAEI5QVUx5tQwDnAE5oWbZY//rFsbL7ZwD5cD2UvDuxgPrMzR/J92L32e87G05jm80mQ==', 'Clinic', 1, NOW() - INTERVAL 2 DAY),
-('doctor.pending@demo.nodaly.ph', 'AQAAAAIAAYagAAAAEEvxJteBzAGK0oSohspKjyt6QsZX5p4BoJC05B5n5DRSQaKgVty8To+hlG7OKBh8Yw==', 'Doctor', 1, NOW() - INTERVAL 1 DAY);
+INSERT INTO Users (Email, PasswordHash, Role, IsActive, CreatedAt, RecoveryCode) VALUES
+('clinic.pending@demo.nodaly.ph', 'AQAAAAIAAYagAAAAEI5QVUx5tQwDnAE5oWbZY//rFsbL7ZwD5cD2UvDuxgPrMzR/J92L32e87G05jm80mQ==', 'Clinic', 1, NOW() - INTERVAL 2 DAY, 'yWhP3GzqgH4yBveM'),
+('doctor.pending@demo.nodaly.ph', 'AQAAAAIAAYagAAAAEEvxJteBzAGK0oSohspKjyt6QsZX5p4BoJC05B5n5DRSQaKgVty8To+hlG7OKBh8Yw==', 'Doctor', 1, NOW() - INTERVAL 1 DAY, '2XvjcUMinWx426WL');
 
 INSERT INTO Clinics
     (ClinicName, ContactPerson, ContactNumber, Address, BusinessPermitNumber, ApplicationStatus, DateApplied, UserId)
@@ -235,7 +271,8 @@ FROM Users WHERE Email = 'doctor.pending@demo.nodaly.ph';
 -- ============================================================
 SELECT u.Email, u.Role,
        COALESCE(a.FullName, d.FullName, p.FullName, c.ClinicName) AS Name,
-       COALESCE(c.ApplicationStatus, d.ApprovalStatus, 'n/a') AS Status
+       COALESCE(c.ApplicationStatus, d.ApprovalStatus, 'n/a') AS Status,
+       u.RecoveryCode
 FROM Users u
 LEFT JOIN Admins a   ON a.UserId = u.Id
 LEFT JOIN Doctors d  ON d.UserId = u.Id

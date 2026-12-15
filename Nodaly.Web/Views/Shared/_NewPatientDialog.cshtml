@@ -20,7 +20,7 @@
             <div class="form-grid">
                 <div class="field full">
                     <label for="np_fullName">Full name</label>
-                    <input id="np_fullName" name="fullName" class="input" value="@V("fullName")" required maxlength="100" />
+                    <input data-rule="name" pattern="\p{L}+( \p{L}+)*" title="Letters and spaces only (no numbers or special characters)" id="np_fullName" name="fullName" class="input" value="@V("fullName")" required maxlength="100" />
                 </div>
                 <div class="field">
                     <label for="np_email">Email address</label>
@@ -28,7 +28,7 @@
                 </div>
                 <div class="field">
                     <label for="np_contact">Contact number</label>
-                    <input id="np_contact" type="tel" name="contactNumber" class="input" value="@V("contactNumber")" required maxlength="20" />
+                    <input data-rule="phone" inputmode="numeric" pattern="\d{11}" minlength="11" maxlength="11" title="Exactly 11 digits, numbers only" id="np_contact" type="tel" name="contactNumber" class="input" value="@V("contactNumber")" required />
                 </div>
                 <div class="field">
                     <label for="np_birthdate">Birth date</label>

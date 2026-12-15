@@ -23,7 +23,7 @@
                 <tbody>
                     @foreach (var d in rows)
                     {
-                        <tr>
+                        <tr class="row-link" tabindex="0" data-profile-url="@Url.Action("UserProfile", new { id = d.UserId })">
                             <td><strong>@d.FullName</strong><div class="muted small">@d.User.Email · @d.ContactNumber</div></td>
                             <td>@d.Specialization</td>
                             <td>@d.LicenseNumber</td>
@@ -55,3 +55,5 @@
         </div>
     }
 </section>
+
+<partial name="_UserProfileDialog" />

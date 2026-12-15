@@ -51,6 +51,11 @@
         .notif-list li.row-link { cursor: pointer; }
         .notif-list li.row-link:hover { background: rgba(0, 122, 173, .06); }
 
+        /* Dashboard stat cards that link to their list */
+        a.stat { display: block; color: inherit; text-decoration: none; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+        a.stat:hover { box-shadow: 0 6px 18px rgba(0, 122, 173, .18); transform: translateY(-1px); }
+        a.stat:focus-visible { outline: 2px solid #007AAD; outline-offset: 2px; }
+
         a.side-user { color: inherit; text-decoration: none; cursor: pointer; }
         a.side-user:hover { opacity: .85; }
 
@@ -149,6 +154,7 @@
     </dialog>
     <partial name="_AppointmentDetails" />
     <partial name="_LeaveGuard" />
+    <partial name="_InputRules" />
     <script>
         (function () {
             var form = document.getElementById('logoutForm');

@@ -17,7 +17,7 @@
 
         <div class="auth-field">
             <label class="auth-label" for="fullName">Full Name</label>
-            <input type="text" id="fullName" name="fullName" required class="auth-input" value='@(Context.Request.HasFormContentType ? Context.Request.Form["fullName"].ToString() : "")' />
+            <input data-rule="name" pattern="\p{L}+( \p{L}+)*" title="Letters and spaces only (no numbers or special characters)" type="text" id="fullName" name="fullName" required class="auth-input" value='@(Context.Request.HasFormContentType ? Context.Request.Form["fullName"].ToString() : "")' />
         </div>
 
         <div class="auth-field">
@@ -27,7 +27,7 @@
 
         <div class="auth-field">
             <label class="auth-label" for="contactNumber">Contact Number</label>
-            <input type="tel" id="contactNumber" name="contactNumber" required class="auth-input" value='@(Context.Request.HasFormContentType ? Context.Request.Form["contactNumber"].ToString() : "")' />
+            <input data-rule="phone" inputmode="numeric" pattern="\d{11}" minlength="11" maxlength="11" title="Exactly 11 digits, numbers only" type="tel" id="contactNumber" name="contactNumber" required class="auth-input" value='@(Context.Request.HasFormContentType ? Context.Request.Form["contactNumber"].ToString() : "")' />
         </div>
 
         <div class="auth-field">
@@ -51,7 +51,7 @@
     </fieldset>
 
     <button type="submit" class="auth-button">Sign Up</button>
-    <a asp-controller="Nodaly" asp-action="SignUp">Back</a>
+    <a asp-controller="Nodaly" asp-action="SignUp" class="back-link">← Back</a>
 </form>
 
 <p>Already have an account? <a asp-controller="Nodaly" asp-action="SignIn">Sign In</a></p>

@@ -21,7 +21,7 @@
             <div class="form-grid">
                 <div class="field full">
                     <label for="fullName">Full name</label>
-                    <input id="fullName" type="text" name="fullName" class="input" value="@a.FullName" required maxlength="100" />
+                    <input data-rule="name" pattern="\p{L}+( \p{L}+)*" title="Letters and spaces only (no numbers or special characters)" id="fullName" type="text" name="fullName" class="input" value="@a.FullName" required maxlength="100" />
                 </div>
                 <div class="field full">
                     <label for="email">Email</label>
