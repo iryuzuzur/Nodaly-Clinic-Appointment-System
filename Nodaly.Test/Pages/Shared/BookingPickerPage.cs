@@ -15,6 +15,7 @@ public sealed class BookingPickerPage
 
     // ---- Step 1: choose doctor and date ----
     public ILocator DoctorSelect => _page.Locator("#doctorId");
+    public ILocator ShowScheduleButton => _page.GetByRole(AriaRole.Button, new() { Name = "Show schedule", Exact = true });
     public ILocator DateInput => _page.Locator("#date");
     public ILocator ShowTimesButton => _page.GetByRole(AriaRole.Button, new() { Name = "Show available times", Exact = true });
 

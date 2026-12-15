@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -52,7 +52,7 @@ public sealed class ClinicRequestActions : InteractionBase
 
     public async Task<FlashMessage> ApproveAsync(int id)
     {
-        await Row(id).GetByRole(AriaRole.Button, new() { Name = "Approve", Exact = true }).ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Row(id).GetByRole(AriaRole.Button, new() { Name = "Approve", Exact = true }).ClickAsync());
         return await WaitForFlashAsync();
     }
 
@@ -79,7 +79,7 @@ public sealed class ClinicRequestActions : InteractionBase
 
     public async Task<FlashMessage> ConfirmNewTimeAsync()
     {
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Confirm new time", Exact = true }).ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Page.GetByRole(AriaRole.Button, new() { Name = "Confirm new time", Exact = true }).ClickAsync());
         return await WaitForFlashAsync();
     }
 }
@@ -142,7 +142,7 @@ public sealed class ClinicScheduleManagement : InteractionBase
         await _schedule.SlotMinutesInput.FillAsync((slotMinutes ?? Nodaly.AutomatedTests.Config.TestSettings.SlotMinutes).ToString(System.Globalization.CultureInfo.InvariantCulture));
         await _schedule.StartTimeInput.FillAsync(start.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
         await _schedule.EndTimeInput.FillAsync(end.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
-        await _schedule.AddButton.ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => _schedule.AddButton.ClickAsync());
         return await WaitForFlashAsync();
     }
 
@@ -207,7 +207,7 @@ public sealed class DoctorConsultationActions : InteractionBase
 
     public async Task<FlashMessage> SaveRecordAsync()
     {
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Save record", Exact = true }).ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Page.GetByRole(AriaRole.Button, new() { Name = "Save record", Exact = true }).ClickAsync());
         return await WaitForFlashAsync();   // success banner after redirect, or the error alert on the same page
     }
 
@@ -230,13 +230,13 @@ public sealed class DoctorConsultationActions : InteractionBase
     /// <summary>Submits the existing Complete form with form.requestSubmit() (the button is disabled without a record).</summary>
     public async Task<FlashMessage> ClickCompleteAsync()
     {
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Mark as completed", Exact = true }).ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Page.GetByRole(AriaRole.Button, new() { Name = "Mark as completed", Exact = true }).ClickAsync());
         return await WaitForFlashAsync();
     }
 
     public async Task<FlashMessage> SubmitCompleteFormAsync()
     {
-        await Page.Locator("form[action*='/Complete']").EvaluateAsync("f => f.requestSubmit()");
+        await Page.RunAndWaitForNavigationAsync(async () => await Page.Locator("form[action*='/Complete']").EvaluateAsync("f => f.requestSubmit()"));
         return await WaitForFlashAsync();
     }
 }
@@ -306,7 +306,7 @@ public sealed class ClinicPatientActions : InteractionBase
 
     public async Task<FlashMessage> SubmitAddAsync()
     {
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Add patient", Exact = true }).ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Page.GetByRole(AriaRole.Button, new() { Name = "Add patient", Exact = true }).ClickAsync());
         return await WaitForFlashAsync();
     }
 
@@ -331,7 +331,7 @@ public sealed class ClinicPatientActions : InteractionBase
         await Page.Locator("#fullName").FillAsync(fullName);
         await Page.Locator("#contactNumber").FillAsync(contact);
         await Page.Locator("#address").FillAsync(address);
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Save changes", Exact = true }).ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Page.GetByRole(AriaRole.Button, new() { Name = "Save changes", Exact = true }).ClickAsync());
         return await WaitForFlashAsync();
     }
 }

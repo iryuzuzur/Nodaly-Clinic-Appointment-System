@@ -177,8 +177,6 @@ public class AppointmentBookingTests : NodalyTestBase
 
         await booking.OpenPickerAsync(DoctorA, DateA);
         Assert.That(await booking.IsTimeOfferedAsync(F01TestData.Slot0900), Is.True, "Step 1: the slot is available.");
-        await booking.SelectTimeAsync(F01TestData.Slot0900);
-
         var flash = await booking.RequestAppointmentAsync(F01TestData.Slot0900, F01TestData.ReasonThreeSpaces);
         Assert.Multiple(() =>
         {

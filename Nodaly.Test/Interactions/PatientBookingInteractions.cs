@@ -23,7 +23,7 @@ public sealed class PatientBookingInteractions : BookingPickerInteractions
     /// <summary>Clicks "Submit request" and returns the resulting banner.</summary>
     public async Task<FlashMessage> SubmitRequestAsync()
     {
-        await Picker.SubmitRequestButton.ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Picker.SubmitRequestButton.ClickAsync());
         return await WaitForFlashAsync();
     }
 

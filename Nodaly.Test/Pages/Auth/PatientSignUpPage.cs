@@ -21,5 +21,5 @@ public sealed class PatientSignUpPage
     public ILocator AddressInput => _page.Locator("#address");
     public ILocator SubmitButton => _page.GetByRole(AriaRole.Button, new() { Name = "Sign Up", Exact = true });
 
-    public ILocator ErrorAlert => _page.Locator(".alert.alert-danger");
+    public ILocator ErrorAlert => _page.Locator(".auth-alert");
 }

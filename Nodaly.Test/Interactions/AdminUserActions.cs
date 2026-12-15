@@ -1,4 +1,6 @@
-﻿using Microsoft.Playwright;
+using System;
+using System.Threading.Tasks;
+using Microsoft.Playwright;
 using Nodaly.AutomatedTests.Models;
 using System.Text.RegularExpressions;
 
@@ -22,14 +24,14 @@ public sealed class AdminUserActions : InteractionBase
     public async Task<FlashMessage> DeactivateAsync(string email)
     {
         await OpenAsync(email);
-        await Row(email).GetByRole(AriaRole.Button, new() { Name = "Deactivate", Exact = true }).ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Row(email).GetByRole(AriaRole.Button, new() { Name = "Deactivate", Exact = true }).ClickAsync());
         return await WaitForFlashAsync();
     }
 
     public async Task<FlashMessage> ActivateAsync(string email)
     {
         await OpenAsync(email);
-        await Row(email).GetByRole(AriaRole.Button, new() { Name = "Activate", Exact = true }).ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Row(email).GetByRole(AriaRole.Button, new() { Name = "Activate", Exact = true }).ClickAsync());
         return await WaitForFlashAsync();
     }
 }

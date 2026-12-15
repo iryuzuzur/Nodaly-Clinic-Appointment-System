@@ -21,14 +21,16 @@ public abstract class BookingPickerInteractions : InteractionBase
     public async Task ChooseDoctorAndDateAsync(string doctorName, DateOnly date)
     {
         var doctorValue = await GetOptionValueAsync(Picker.DoctorOption(doctorName), $"doctor '{doctorName}'");
-        if (await Picker.DoctorSelect.InputValueAsync() != doctorValue || !await Picker.DateInput.IsVisibleAsync())
+        if (await Picker.DoctorSelect.InputValueAsync() != doctorValue)
         {
             await Picker.DoctorSelect.SelectOptionAsync(doctorValue);
             await Page.WaitForURLAsync(new System.Text.RegularExpressions.Regex($@"[?&]doctorId={System.Text.RegularExpressions.Regex.Escape(doctorValue)}(?:&|$)"));
         }
+        if (!await Picker.DateInput.IsVisibleAsync())
+            await Picker.ShowScheduleButton.ClickAsync();
         await Picker.DateInput.WaitForAsync();
         await Picker.DateInput.FillAsync(UiFormat.IsoDate(date));
-        await Picker.ShowTimesButton.ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Picker.ShowTimesButton.ClickAsync());
         await Picker.TimesHeading.WaitForAsync();   // "2. Pick a time on <date>"
     }
 

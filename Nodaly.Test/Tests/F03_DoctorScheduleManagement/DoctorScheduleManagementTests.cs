@@ -1,11 +1,10 @@
-﻿using Nodaly.AutomatedTests.Core;
+using Nodaly.AutomatedTests.Core;
 using Nodaly.AutomatedTests.Interactions;
 using Nodaly.AutomatedTests.TestData;
 using NUnit.Framework;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Nodaly.AutomatedTests.Tests.F03_DoctorScheduleManagement;
 
@@ -130,11 +129,10 @@ internal class DoctorScheduleManagementTests : NodalyTestBase
         var (_, page) = await CreatePatientSessionAsync("A");
         var booking = new PatientBookingInteractions(page);
         await booking.OpenPickerAsync(DoctorA, DateA);
-        Assert.Multiple(async () =>
         {
             Assert.That(await booking.IsTimeOfferedAsync(new TimeOnly(13, 0)), Is.True, "Step 1: 13:00 is offered.");
             Assert.That(await booking.IsTimeOfferedAsync(new TimeOnly(13, 30)), Is.True, "Step 1: 13:30 is offered.");
-        });
+        }
 
         await schedule.OpenAsync(DoctorA);
         var rows = await schedule.GetRowsAsync();

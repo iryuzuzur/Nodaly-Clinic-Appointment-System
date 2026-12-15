@@ -30,7 +30,8 @@ public abstract class NodalyTestBase
     protected static DateOnly DateA => ScheduleDates.DateA;
 
     [OneTimeSetUp]
-    public Task PrepareCommonFixturesAsync() => TestEnvironment.EnsurePreparedAsync();
+    public Task PrepareCommonFixturesAsync() => GetType().Namespace?.Contains("F06_") == true
+        ? Task.CompletedTask : TestEnvironment.EnsurePreparedAsync();
 
     /// <summary>New isolated browser context + page (own cookies).</summary>
     protected async Task<IPage> NewPageAsync()

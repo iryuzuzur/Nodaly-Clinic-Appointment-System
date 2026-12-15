@@ -27,7 +27,7 @@ public sealed class AuthInteractions : InteractionBase
         await GotoAsync(SignInPage.Path);
         await _signIn.EmailInput.FillAsync(email);
         await _signIn.PasswordInput.FillAsync(password);
-        await _signIn.SubmitButton.ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => _signIn.SubmitButton.ClickAsync());
 
         // Success lands on a dashboard (user panel in the sidebar); failure re-renders the form with an alert.
         await Shell.UserPanel.Or(_signIn.ErrorAlert).First.WaitForAsync();
@@ -49,7 +49,7 @@ public sealed class AuthInteractions : InteractionBase
         await _signUp.BirthdateInput.FillAsync(patient.Birthdate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         await _signUp.SexSelect.SelectOptionAsync(patient.Sex);
         await _signUp.AddressInput.FillAsync(patient.Address);
-        await _signUp.SubmitButton.ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => _signUp.SubmitButton.ClickAsync());
 
         // Success redirects to the sign-in page with a success notice; failure re-renders the form with an alert.
         await _signIn.SuccessAlert.Or(_signUp.ErrorAlert).First.WaitForAsync();

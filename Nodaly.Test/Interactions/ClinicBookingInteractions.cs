@@ -63,7 +63,7 @@ public sealed class ClinicBookingInteractions : BookingPickerInteractions
     /// <summary>Clicks "Book appointment" and returns the resulting banner.</summary>
     public async Task<FlashMessage> SubmitBookingAsync()
     {
-        await Picker.BookAppointmentButton.ClickAsync();
+        await Page.RunAndWaitForNavigationAsync(() => Picker.BookAppointmentButton.ClickAsync());
         return await WaitForFlashAsync();
     }
 

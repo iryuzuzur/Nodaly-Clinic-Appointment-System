@@ -1,4 +1,4 @@
-﻿using Nodaly.AutomatedTests.Config;
+using Nodaly.AutomatedTests.Config;
 using Nodaly.AutomatedTests.Core;
 using Nodaly.AutomatedTests.Interactions;
 using Nodaly.AutomatedTests.TestData;
@@ -7,7 +7,6 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Nodaly.AutomatedTests.Tests.F07_ActivityLogAndAuditTrailManagement;
 
@@ -172,12 +171,11 @@ internal class ActivityLogAndAuditTrailManagementTests : NodalyTestBase
         Assert.That(await log.GetHeaderTextAsync(), Does.Match(@"\b2 entries\."), "Step 1: total is 2 entries.");
 
         await log.SearchAsync("QA-AUDIT-NONE");
-        Assert.Multiple(async () =>
         {
             Assert.That(await log.GetEmptyNoticeAsync(), Does.Contain("No activity found."), "Step 2: empty-result message.");
             Assert.That(await log.GetRowsAsync(), Is.Empty, "Step 2: no rows.");
             Assert.That(await log.GetHeaderTextAsync(), Does.Match(@"\b0 entries\."), "Step 2: total is 0 entries.");
-        });
+        }
 
         await log.ResetAsync();
         var all = await log.GetRowsAsync();
@@ -207,21 +205,19 @@ internal class ActivityLogAndAuditTrailManagementTests : NodalyTestBase
         await log.OpenAsync();
         await log.SearchAsync("QA-PAGE-");
         var page1 = (await log.GetRowsAsync()).Select(r => r.Action).ToList();
-        Assert.Multiple(async () =>
         {
             Assert.That(await log.GetHeaderTextAsync(), Does.Match(@"\b51 entries\."), "Step 1: 51 entries.");
             Assert.That(await log.GetPagerTextAsync(), Is.EqualTo("Page 1 of 2"), "Step 1: page indicator.");
-        });
+        }
         Assert.That(page1, Is.EqualTo(expectedPage1), "Step 1: exactly 50 actions in order 51 through 02.");
 
         await log.ClickNextAsync();
         var page2 = (await log.GetRowsAsync()).Select(r => r.Action).ToList();
-        Assert.Multiple(async () =>
         {
             Assert.That(await log.GetPagerTextAsync(), Is.EqualTo("Page 2 of 2"), "Step 2: page indicator.");
             Assert.That(page2, Is.EqualTo(new List<string> { "QA-PAGE-01" }), "Step 2: exactly one row, QA-PAGE-01.");
             Assert.That(page2.Intersect(page1), Is.Empty, "Step 2: no overlap with page 1.");
-        });
+        }
 
         await log.ClickPreviousAsync();
         var page1Again = (await log.GetRowsAsync()).Select(r => r.Action).ToList();

@@ -10,15 +10,15 @@ namespace Nodaly.AutomatedTests.Config;
 /// Resolution order for each value:
 ///   1. NUnit run parameter (a .runsettings file, key shown in the first argument)
 ///   2. Environment variable (second argument)
-///   3. Default (third argument) – each default was verified against the project files, see comments.
+///   3. Default (third argument) – defaults match the supplied demo and QA seed files.
 /// </summary>
 public static class TestSettings
 {
     // Application URL. Default = the "https" profile in Properties/launchSettings.json.
-    // If you run the "https" profile use https://localhost:7090 instead.
+    // For the HTTP profile override BaseUrl to http://localhost:5216.
     public static string BaseUrl => Get("BaseUrl", "NODALY_BASE_URL", "https://localhost:7090").TrimEnd('/');
 
-    // All seeded accounts share one password – db-finaldata(1).sql and SQL/qa-fixtures.sql ("Pass1234").
+    // All seeded accounts share one password – db-finaldata.md and SQL/qa-fixtures.sql ("Pass1234").
     // Local/test databases only. Override it for any other environment.
     public static string TestPassword => Get("TestPassword", "NODALY_TEST_PASSWORD", "Pass1234");
 
@@ -42,7 +42,7 @@ public static class TestSettings
     // Cancels leftover Pending/Approved bookings of Doctor A on Date A before the run, so a crashed
     // earlier run cannot block the 09:00 / 10:00 slots. Test databases only.
     public static bool ClearStaleBookings =>
-        bool.Parse(Get("ClearStaleBookings", "NODALY_CLEAR_STALE_BOOKINGS", "false"));
+        bool.Parse(Get("ClearStaleBookings", "NODALY_CLEAR_STALE_BOOKINGS", "true"));
 
     // The app formats dates/times (UiHelper: "MMM d, yyyy" / "h:mm tt") with the server's culture.
     // Leave empty when tests and app run on the same machine; otherwise set e.g. "en-US".

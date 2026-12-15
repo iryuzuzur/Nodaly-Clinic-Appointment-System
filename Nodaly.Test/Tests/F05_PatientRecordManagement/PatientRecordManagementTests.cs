@@ -1,4 +1,4 @@
-﻿using Microsoft.Playwright;
+using Microsoft.Playwright;
 using Nodaly.AutomatedTests.Config;
 using Nodaly.AutomatedTests.Core;
 using Nodaly.AutomatedTests.Interactions;
@@ -22,7 +22,7 @@ internal class PatientRecordManagementTests : NodalyTestBase
         var clinicPage = await CreateClinicSessionAsync();
         var patients = new ClinicPatientActions(clinicPage);
         var suffix = Guid.NewGuid().ToString("N")[..8];
-        var p = new PatientAccount($"QA New Patient {suffix}", $"qa.new.{suffix}@example.test", TestSettings.TestPassword,
+        var p = new PatientAccount($"QA New Patient {AccountFactory.LettersOnly(suffix)}", $"qa.new.{suffix}@example.test", TestSettings.TestPassword,
             "09123456789", new DateOnly(2000, 1, 15), "Female", "QA Test Address");
         CancelAppointmentsOnTeardown(p);
 
@@ -80,7 +80,7 @@ internal class PatientRecordManagementTests : NodalyTestBase
         var (patientA, _) = await CreatePatientSessionAsync("A");
         var clinicPage = await CreateClinicSessionAsync();
         var patients = new ClinicPatientActions(clinicPage);
-        var duplicate = new PatientAccount("QA Duplicate " + Guid.NewGuid().ToString("N")[..6],
+        var duplicate = new PatientAccount("QA Duplicate " + AccountFactory.LettersOnly(Guid.NewGuid().ToString("N")[..6]),
             patientA.Email.ToUpperInvariant(), TestSettings.TestPassword, "09123456789",
             new DateOnly(2000, 1, 15), "Female", "QA Address");
 
@@ -125,7 +125,7 @@ internal class PatientRecordManagementTests : NodalyTestBase
         var original = await patients.GetEditValuesAsync();
         Assert.That(original.Email, Is.EqualTo(patientA.Email).IgnoreCase, "Step 1: the original record is loaded.");
 
-        var newName = "QA Patient A Updated " + Guid.NewGuid().ToString("N")[..6];
+        var newName = "QA Patient A Updated " + AccountFactory.LettersOnly(Guid.NewGuid().ToString("N")[..6]);
         var flash = await patients.SaveEditAsync(newName, "09987654321", "QA Updated Address");
         Assert.Multiple(() =>
         {
@@ -218,6 +218,7 @@ internal class PatientRecordManagementTests : NodalyTestBase
 
         // Step 2: Admin deactivates (accepting the confirmation)
         var admin = new AdminUserActions(await CreateAdminSessionAsync());
+        OnTeardown(async () => { await admin.ActivateAsync(x.Patient.Email); });
         var flash = await admin.DeactivateAsync(x.Patient.Email);
         Assert.That(flash.IsError, Is.False, $"Step 2: {flash.Text}");
         Assert.That(await admin.GetStatusAsync(x.Patient.Email), Is.EqualTo("Inactive"), "Step 2: Admin list shows Inactive.");

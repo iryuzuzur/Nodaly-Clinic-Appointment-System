@@ -1,11 +1,10 @@
-﻿using Nodaly.AutomatedTests.Core;
+using Nodaly.AutomatedTests.Core;
 using Nodaly.AutomatedTests.Interactions;
 using Nodaly.AutomatedTests.TestData;
 using NUnit.Framework;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Nodaly.AutomatedTests.Tests.F04_ConsultationRecordManagement;
 
@@ -44,12 +43,11 @@ internal class ConsultationRecordManagementTests : NodalyTestBase
         await doctor.OpenAppointmentsAsync();
         Assert.That((await doctor.GetRowAsync(name)).Record, Is.EqualTo("Saved"), "Step 3: one saved record for X.");
         await doctor.OpenRecordAsync(name);
-        Assert.Multiple(async () =>
         {
             Assert.That(await doctor.GetDateAsync(), Is.EqualTo(UiFormat.IsoDate(Today)), "Step 3: date.");
             Assert.That(await doctor.GetDiagnosisAsync(), Is.EqualTo("QA Sample Diagnosis"), "Step 3: diagnosis.");
             Assert.That(await doctor.GetNotesAsync(), Is.EqualTo("QA Sample Notes"), "Step 3: treatment notes.");
-        });
+        }
 
         await records.OpenAsync();
         var texts = await records.GetRecordTextsAsync();
@@ -91,11 +89,10 @@ internal class ConsultationRecordManagementTests : NodalyTestBase
 
         await doctor.OpenAppointmentsAsync();
         await doctor.OpenRecordAsync(name);
-        Assert.Multiple(async () =>
         {
             Assert.That(await doctor.GetDiagnosisAsync(), Is.EqualTo("QA Original Diagnosis"), "Step 3: diagnosis unchanged.");
             Assert.That(await doctor.GetNotesAsync(), Is.EqualTo("QA Updated Notes"), "Step 3: notes updated.");
-        });
+        }
 
         await records.OpenAsync();
         var texts = await records.GetRecordTextsAsync();
@@ -222,12 +219,11 @@ internal class ConsultationRecordManagementTests : NodalyTestBase
         Assert.That(await recordsB.GetEmptyNoticeAsync(), Does.Contain(WorkflowTestData.NoRecordsMessage), "Step 2: B has no records.");
 
         var textB = await recordsB.GetPageTextAsync();
-        Assert.Multiple(async () =>
         {
             Assert.That(await recordsB.GetRecordTextsAsync(), Is.Empty, "Step 3: B's record list is empty.");
             Assert.That(textB, Does.Not.Contain("QA-A-PRIVATE"), "Step 3: A's diagnosis is absent from B's page.");
             Assert.That(textB, Does.Not.Contain("QA-A-NOTES"), "Step 3: A's notes are absent from B's page.");
-        });
+        }
 
         await recordsA.OpenAsync();
         await recordsA.ReloadAsync();

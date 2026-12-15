@@ -31,13 +31,23 @@ public static class TestEnvironment
             await new AuthInteractions(page).SignInAsync(TestSettings.ClinicA);
 
             // 09:00 and 10:00 must both be bookable slots -> window must run until at least 10:30.
-            await new ClinicScheduleInteractions(page).EnsureWeeklyAvailabilityAsync(
+            try
+            {
+                await new ClinicScheduleInteractions(page).EnsureWeeklyAvailabilityAsync(
                 TestSettings.DoctorAName,
                 DayOfWeek.Monday,
                 coverFrom: new TimeOnly(9, 0),
                 coverTo: new TimeOnly(10, 30),
                 slotMinutes: TestSettings.SlotMinutes,
                 addUntil: new TimeOnly(12, 0));
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException(
+                    $"QA fixture setup failed for clinic '{TestSettings.ClinicA.Email}' and doctor '{TestSettings.DoctorAName}'. " +
+                    "Verify the app connection string points to the seeded clinic_db. Run SQL/qa-fixtures.sql after the demo seed on a fresh test database. " +
+                    ex.Message, ex);
+            }
 
             if (TestSettings.ClearStaleBookings && TestSettings.DoctorAName == "QA Common Doctor")
             {

@@ -14,8 +14,8 @@ public sealed class DashboardShellPage
     public ILocator ErrorFlash => _page.Locator(".msg.msg-err");
     public ILocator AnyFlash => SuccessFlash.Or(ErrorFlash);
 
-    public ILocator UserPanel => _page.Locator(".side-user");
-    public ILocator LogOutButton => _page.GetByRole(AriaRole.Button, new() { Name = "Log out", Exact = true });
+    public ILocator UserPanel => _page.Locator(".topbar .side-user");
+    public ILocator LogOutButton => _page.Locator("#logoutForm button[type=submit]");
 
     public ILocator NavLink(string label) =>
         _page.Locator(".side-nav").GetByRole(AriaRole.Link, new() { Name = label, Exact = true });
