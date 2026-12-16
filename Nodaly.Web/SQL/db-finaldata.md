@@ -1,3 +1,19 @@
+-- RUN ON DEMO DAY
+
+USE clinic_db;
+
+-- Gives Gomez an approved visit dated yesterday. The seeded approved visits are all
+-- in the future and a future visit can't be completed, so this is the one the doctor completes live.
+INSERT INTO Appointments (PatientId, DoctorId, AppointmentDate, AppointmentTime, Reason, Status, ApprovedByClinicId, CreatedAt)
+SELECT p.Id, d.Id, DATE_SUB(CURDATE(), INTERVAL 1 DAY), '10:00:00',
+       'Follow-up consultation (ready for the doctor to complete)', 'Approved', d.ClinicId, NOW() - INTERVAL 5 DAY
+FROM Patients p
+JOIN Users up ON up.Id = p.UserId AND up.Email = 'patient3@demo.nodaly.ph'
+JOIN Doctors d ON d.LicenseNumber = 'PRC-MD-0102345';
+
+-- The new name rule rejects periods, so "Dr. " would block any doctor profile save
+UPDATE Doctors SET FullName = TRIM(REPLACE(FullName, 'Dr. ', '')) WHERE Id > 0 AND FullName LIKE 'Dr. %';
+
 -- RUN TO CLEAR TABLES
 
 USE clinic_db;
