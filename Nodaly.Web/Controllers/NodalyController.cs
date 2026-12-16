@@ -110,7 +110,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             {
                 error = user.Doctor.ApprovalStatus == DoctorApprovalStatus.Pending
                     ? $"Your registration is still waiting for approval from {user.Doctor.Clinic.ClinicName}."
-                    : $"Your registration was declined by {user.Doctor.Clinic.ClinicName}.";
+                    : AuthHelper.AffiliationDenied;
             }
 
             if (error != null)
@@ -148,51 +148,6 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction(nameof(SignInView));
-        }
-
-        // =========================================================
-        // FORCED PASSWORD CHANGE AFTER ADMIN RESET (SRS ADM-4)
-        // =========================================================
-
-        [Authorize, HttpGet]
-        public IActionResult ChangePassword()
-        {
-            if (!User.HasClaim("MustChangePassword", "true")) return ToDashboard();
-            return View();
-        }
-
-        [Authorize, HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> ChangePassword(string newPassword, string confirmPassword)
-        {
-            if (!User.HasClaim("MustChangePassword", "true")) return ToDashboard();
-
-            var error = AuthHelper.ValidatePassword(newPassword, confirmPassword);
-            if (error != null)
-            {
-                ViewBag.Error = error;
-                return View();
-            }
-
-            var user = await _db.Users
-                .Include(u => u.Admin).Include(u => u.Clinic)
-                .Include(u => u.Doctor).Include(u => u.Patient)
-                .FirstOrDefaultAsync(u => u.Id == UserId);
-            if (user == null) return RedirectToAction(nameof(SignInView));
-
-            user.PasswordHash = AuthHelper.HashPassword(user, newPassword);
-            user.MustChangePassword = false;
-            await _db.SaveChangesAsync();
-            await LogAsync("Changed temporary password", "Users", user.Id, user.Id);
-
-            // Re-issue the cookie without the MustChangePassword claim, keeping the same session settings
-            var auth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                AuthHelper.BuildPrincipal(user),
-                auth.Properties ?? new AuthenticationProperties());
-
-            TempData["Success"] = "Your password was changed.";
-            return ToDashboard();
         }
 
         private IActionResult ToDashboard() =>
@@ -254,7 +209,6 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
             // Changing the hash also ends every existing session (see SessionGuard)
             user.PasswordHash = AuthHelper.HashPassword(user, newPassword);
-            user.MustChangePassword = false;
             user.FailedLoginAttempts = 0;
             user.LockoutEnd = null;
             await LogAsync("Password reset with recovery code", "Users", user.Id, user.Id);   // also saves the user
@@ -523,4 +477,4 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 .ToListAsync();
         }
     }
-}
+}

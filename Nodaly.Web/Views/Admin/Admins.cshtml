@@ -7,7 +7,7 @@
 <div class="page-head">
     <div>
         <h1>Admins</h1>
-        <p>Administrator accounts. Edit an email, reset a password, or activate / deactivate an account. At least one admin must stay active.</p>
+        <p>Administrator accounts. Activate or deactivate an account. At least one admin must stay active.</p>
     </div>
 </div>
 
@@ -40,10 +40,6 @@
                                 @if (u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTime.UtcNow)
                                 {
                                     <span class="badge badge-warn">Locked</span>
-                                }
-                                @if (u.MustChangePassword)
-                                {
-                                    <span class="badge badge-warn">Must change password</span>
                                 }
                             </td>
                             <td>

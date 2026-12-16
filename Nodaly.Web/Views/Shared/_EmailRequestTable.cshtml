@@ -1,0 +1,53 @@
+@model List<Nodaly_Clinic_Appointment_System.Models.Nodaly.EmailChangeRequest>
+@* Email change requests, used by the clinic (first stage) and admin (final stage) pages *@
+@{
+    var isClinic = (string)ViewContext.RouteData.Values["controller"]! == "Clinic";
+}
+@if (Model.Count == 0)
+{
+    <div class="empty">No email change requests.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Requested</th><th>User</th><th>Current email</th><th>New email</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    var canReview = r.Status == RequestStatus.Pending && (isClinic
+                        ? r.ClinicStatus == RequestStatus.Pending
+                        : r.ClinicStatus == null || r.ClinicStatus == RequestStatus.Approved);
+                    <tr>
+                        <td>@UiHelper.Stamp(r.CreatedAt)</td>
+                        <td>@AuthHelper.GetDisplayName(r.User)<div class="muted small">@r.User.Role</div></td>
+                        <td>@r.OldEmail</td>
+                        <td>@r.NewEmail</td>
+                        <td>
+                            <span class="@UiHelper.Badge(r.Status)">@r.Status</span>
+                            @if (r.ClinicStatus != null)
+                            {
+                                <div class="muted small">Clinic: @r.ClinicStatus</div>
+                            }
+                        </td>
+                        <td>
+                            @if (canReview)
+                            {
+                                <div class="actions">
+                                    <form asp-action="ReviewEmail" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Approve this email change?');">
+                                        <input type="hidden" name="decision" value="Approve" />
+                                        <button class="btn btn-sm">Approve</button>
+                                    </form>
+                                    <form asp-action="ReviewEmail" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Reject this email change?');">
+                                        <input type="hidden" name="decision" value="Reject" />
+                                        <button class="btn btn-sm btn-danger">Reject</button>
+                                    </form>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

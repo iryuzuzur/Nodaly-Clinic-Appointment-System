@@ -35,14 +35,23 @@
                                     {
                                         <form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post">
                                             <input type="hidden" name="decision" value="Approve" />
-                                            <button class="btn btn-sm">Approve</button>
+                                            <button class="btn btn-sm">@(d.ApprovalStatus == DoctorApprovalStatus.Pending ? "Approve" : "Reinstate")</button>
                                         </form>
                                     }
-                                    @if (d.ApprovalStatus != DoctorApprovalStatus.Rejected)
+                                    @if (d.ApprovalStatus == DoctorApprovalStatus.Pending)
                                     {
-                                        <form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post" onsubmit="return confirm('Reject this doctor?');">
-                                            <input type="hidden" name="decision" value="Reject" />
-                                            <button class="btn btn-sm btn-danger">Reject</button>
+                                        <form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post"
+                                              onsubmit="return confirm('Remove this application?\n\nThe doctor will not be able to sign in.');">
+                                            <input type="hidden" name="decision" value="Remove" />
+                                            <button class="btn btn-sm btn-danger">Remove</button>
+                                        </form>
+                                    }
+                                    else if (d.ApprovalStatus == DoctorApprovalStatus.Approved)
+                                    {
+                                        <form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post"
+                                              onsubmit="return confirm('Remove this doctor from your clinic?\n\n- The doctor can no longer sign in, and is signed out on their next action.\n- Patients can no longer book this doctor.\n- Upcoming appointments are NOT cancelled; they are flagged for you to review.\n- Profile, history, consultation records and logs are kept.');">
+                                            <input type="hidden" name="decision" value="Remove" />
+                                            <button class="btn btn-sm btn-danger">Remove</button>
                                         </form>
                                     }
                                     <a class="btn btn-sm btn-outline" asp-action="Schedule" asp-route-id="@d.Id">Schedule</a>

@@ -37,8 +37,57 @@
                     <div><strong>@d.FullName</strong><div class="muted small">@d.Specialization · waiting for approval</div></div>
                     <div class="actions">
                         <form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post"><input type="hidden" name="returnUrl" /><button name="decision" value="Approve" class="btn btn-sm">Approve</button></form>
-                        <form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post"><input type="hidden" name="returnUrl" /><button name="decision" value="Reject" class="btn btn-sm btn-danger" onclick="return confirm('Reject?')">Reject</button></form>
+                        <form asp-action="DoctorDecision" asp-route-id="@d.Id" method="post"><input type="hidden" name="returnUrl" /><button name="decision" value="Remove" class="btn btn-sm btn-danger" onclick="return confirm('Remove this application? The doctor will not be able to sign in.')">Remove</button></form>
                     </div>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Model.ChangeRequests.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Reschedule / cancellation requests (@Model.ChangeRequests.Count)</h2></div>
+        <ul class="notif-list">
+            @foreach (var r in Model.ChangeRequests)
+            {
+                <li>
+                    <div><strong>@r.Appointment.Patient.FullName</strong><div class="muted small">@r.Type · appointment #@r.AppointmentId</div></div>
+                    <a class="btn btn-sm" asp-action="ChangeRequests">Review</a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Model.EmailRequests.Count > 0)
+{
+    var emailPage = Model.EmailRequests[0].ClinicStatus == RequestStatus.Pending ? "ChangeRequests" : "EmailRequests";
+    <section class="panel">
+        <div class="panel-head"><h2>Email change requests (@Model.EmailRequests.Count)</h2></div>
+        <ul class="notif-list">
+            @foreach (var r in Model.EmailRequests)
+            {
+                <li>
+                    <div><strong>@AuthHelper.GetDisplayName(r.User)</strong><div class="muted small">@r.User.Role · @r.NewEmail</div></div>
+                    <a class="btn btn-sm" asp-action="@emailPage">Review</a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Model.RemovedDoctorAppointments.Count > 0)
+{
+    <section class="panel">
+        <div class="panel-head"><h2>Appointments of removed doctors (@Model.RemovedDoctorAppointments.Count)</h2></div>
+        <ul class="notif-list">
+            @foreach (var a in Model.RemovedDoctorAppointments)
+            {
+                <li class="row-link" tabindex="0" data-appt-url="@Url.Action("AppointmentDetails", new { id = a.Id })">
+                    <div><strong>@a.Patient.FullName</strong><div class="muted small">@a.Doctor.FullName · @UiHelper.Date(a.AppointmentDate), @UiHelper.Time(a.AppointmentTime)</div></div>
+                    <a class="btn btn-sm btn-outline" asp-action="Requests">Review</a>
                 </li>
             }
         </ul>
@@ -55,7 +104,7 @@
                 <li class="row-link" tabindex="0" data-appt-url="@Url.Action("AppointmentDetails", new { id = a.Id })">
                     <div><strong>@a.Patient.FullName</strong><div class="muted small">@a.Doctor.FullName · @UiHelper.Date(a.AppointmentDate), @UiHelper.Time(a.AppointmentTime)</div></div>
                     <div class="actions">
-                        @if (a.AppointmentDate.ToDateTime(a.AppointmentTime) >= DateTime.Now)
+                        @if (a.AppointmentDate.ToDateTime(a.AppointmentTime) >= DateTime.Now && a.Doctor.ApprovalStatus == DoctorApprovalStatus.Approved)
                         {
                             <form asp-action="Approve" asp-route-id="@a.Id" method="post"><input type="hidden" name="returnUrl" /><button class="btn btn-sm">Approve</button></form>
                         }
@@ -117,7 +166,8 @@
         <ul class="notif-list">
             @foreach (var u in Model.Updates)
             {
-                <li class="row-link" tabindex="0" data-appt-url="@Url.Action("AppointmentDetails", new { id = u.AppointmentId })">
+                var url = u.AppointmentId != null ? Url.Action("AppointmentDetails", new { id = u.AppointmentId }) : null;
+                <li class="@(url != null ? "row-link" : null)" tabindex="0" data-appt-url="@url">
                     <div>
                         <strong>@u.Message</strong>
                         @if (u.IsNew)
@@ -125,6 +175,10 @@
                             <span class="badge badge-info">New</span>
                         }
                         <div class="muted small">@u.Details</div>
+                        @if (u.Page != null)
+                        {
+                            <a class="small" asp-action="@u.Page">Open</a>
+                        }
                     </div>
                     <span class="muted small">@UiHelper.Stamp(u.ActionTime)</span>
                 </li>

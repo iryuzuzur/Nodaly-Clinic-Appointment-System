@@ -9,7 +9,7 @@ using Nodaly_Clinic_Appointment_System.Models.Nodaly;
 
 namespace Nodaly_Clinic_Appointment_System.Controllers
 {
-    // Patient: requests and cancels own appointments, reads own consultation records, edits own profile
+    // Patient: requests appointments and changes to them, reads own consultation records, edits own profile
     [Authorize(Roles = "Patient")]
     public class PatientController : AppController
     {
@@ -108,21 +108,50 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.Rows = await q.OrderByDescending(a => a.AppointmentDate).ThenByDescending(a => a.AppointmentTime)
                 .Take(200).ToListAsync();
             ViewBag.Status = status;
+            ViewBag.Requests = await _db.AppointmentRequests.Where(r => r.Appointment.PatientId == _patient.Id)
+                .OrderByDescending(r => r.CreatedAt).Take(100).ToListAsync();
+            return View();
+        }
+
+        // ---------------- Reschedule / cancellation requests (the clinic decides) ----------------
+
+        private Task<Appointment?> MyAppointmentAsync(int id) =>
+            MyAppointments().Include(a => a.Doctor).ThenInclude(d => d.Clinic)
+                .FirstOrDefaultAsync(a => a.Id == id);
+
+        [HttpGet]
+        public async Task<IActionResult> ChangeRequest(int id, AppointmentRequestType type, DateOnly? date)
+        {
+            var a = await MyAppointmentAsync(id);
+            if (a == null) return NotFound();
+            if (!ChangeRequestHelper.IsOpen(a))
+                return Fail("Requests are only allowed for pending or approved appointments.", nameof(Appointments));
+
+            ViewBag.Appt = a;
+            ViewBag.Type = type;
+            ViewBag.Date = date;
+            ViewBag.Slots = type == AppointmentRequestType.Reschedule && date.HasValue
+                            && await ScheduleHelper.DoctorIsBookableAsync(_db, a.DoctorId)
+                ? await ScheduleHelper.GetOpenSlotsAsync(_db, a.DoctorId, date.Value, a.Id)
+                : null;
             return View();
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> Cancel(int id)
+        public async Task<IActionResult> ChangeRequest(int id, AppointmentRequestType type, string? reason,
+            DateOnly? date, TimeOnly? time)
         {
-            var a = await MyAppointments().FirstOrDefaultAsync(x => x.Id == id);
+            var a = await MyAppointmentAsync(id);
             if (a == null) return NotFound();
-            if (a.Status != AppointmentStatus.Pending && a.Status != AppointmentStatus.Approved)   // BR-4
-                return Fail("Only pending or approved appointments can be cancelled.", nameof(Appointments));
+            if (!Enum.IsDefined(type)) return BadRequest();
 
-            a.Status = AppointmentStatus.Cancelled;
-            await _db.SaveChangesAsync();
-            await LogAsync($"Cancelled appointment #{a.Id}", "Appointments", a.Id);
-            return Done("Appointment cancelled.", nameof(Appointments));
+            var (r, error) = await ChangeRequestHelper.SubmitAsync(_db, a, UserId, type, reason, date, time);
+            if (error != null)
+                return Fail(error, nameof(ChangeRequest), new { id, type, date = date?.ToString("yyyy-MM-dd") });
+
+            var what = type == AppointmentRequestType.Reschedule ? "rescheduling" : "cancellation";
+            await LogAsync($"Submitted {what} request for appointment #{a.Id}", "AppointmentRequests", r!.Id);
+            return Done("Request sent. The appointment is unchanged until the clinic approves it.", nameof(Appointments));
         }
 
         // ---------------- Own consultation records (CON-4, read-only) ----------------

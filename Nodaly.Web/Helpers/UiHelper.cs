@@ -10,7 +10,7 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
             "Pending" => "badge badge-warn",
             "Approved" => "badge badge-ok",
             "Completed" => "badge badge-info",
-            "Cancelled" or "Rejected" => "badge badge-off",
+            "Cancelled" or "Rejected" or "Removed" => "badge badge-off",
             _ => "badge"
         };
 

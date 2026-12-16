@@ -39,6 +39,13 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
                 model.PendingClinics = await db.Clinics
                     .Where(c => c.ApplicationStatus == ClinicApplicationStatus.Pending)
                     .OrderBy(c => c.DateApplied).ToListAsync();
+                model.EmailRequests = await db.EmailChangeRequests
+                    .Include(r => r.User).ThenInclude(u => u.Patient)
+                    .Include(r => r.User).ThenInclude(u => u.Doctor)
+                    .Include(r => r.User).ThenInclude(u => u.Clinic)
+                    .Where(r => r.Status == RequestStatus.Pending
+                                && (r.ClinicStatus == null || r.ClinicStatus == RequestStatus.Approved))
+                    .OrderBy(r => r.CreatedAt).ToListAsync();
             }
             else if (role == "Clinic")
             {
@@ -54,6 +61,20 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
                 model.PendingRequests = await mine.Include(a => a.Patient).Include(a => a.Doctor)
                     .Where(a => a.Status == AppointmentStatus.Pending)
                     .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).ToListAsync();
+                model.ChangeRequests = await db.AppointmentRequests
+                    .Include(r => r.Appointment).ThenInclude(a => a.Patient)
+                    .Where(r => r.Status == RequestStatus.Pending && r.Appointment.Doctor.ClinicId == clinic.Id)
+                    .OrderBy(r => r.CreatedAt).ToListAsync();
+                model.EmailRequests = await db.EmailChangeRequests
+                    .Include(r => r.User).ThenInclude(u => u.Doctor)
+                    .Where(r => r.ClinicId == clinic.Id && r.Status == RequestStatus.Pending
+                                && r.ClinicStatus == RequestStatus.Pending)
+                    .OrderBy(r => r.CreatedAt).ToListAsync();
+                model.RemovedDoctorAppointments = await mine.Include(a => a.Patient).Include(a => a.Doctor)
+                    .Where(a => a.Doctor.ApprovalStatus == DoctorApprovalStatus.Removed && a.AppointmentDate >= today
+                                && (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved))
+                    .OrderBy(a => a.AppointmentDate).ThenBy(a => a.AppointmentTime).ToListAsync();
+
                 model.NoSchedule = await doctors
                     .Where(d => d.ApprovalStatus == DoctorApprovalStatus.Approved && !d.Schedules.Any(s => s.IsActive))
                     .ToListAsync();
@@ -83,6 +104,15 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
 
             if (mine != null)
                 model.Updates = await UpdatesAsync(db, mine, role, userId, lastSeen);
+
+            // Direct messages (request decisions, email changes, removals), only ever the signed-in user's
+            var cutoff = DateTime.UtcNow.AddDays(-30);
+            var direct = await db.Notifications.Where(n => n.UserId == userId && n.CreatedAt >= cutoff)
+                .OrderByDescending(n => n.CreatedAt).Take(20).ToListAsync();
+            model.Updates = model.Updates
+                .Concat(direct.Select(n => new NotificationUpdate(n.Message, "", n.AppointmentId, n.CreatedAt,
+                    n.CreatedAt > lastSeen, n.Page)))
+                .OrderByDescending(u => u.ActionTime).Take(30).ToList();
 
             return model;
         }

@@ -3,13 +3,13 @@ using Nodaly_Clinic_Appointment_System.Models.Nodaly;
 namespace Nodaly_Clinic_Appointment_System.Helpers
 {
     // Builds the JSON shown in the appointment details popup.
-    // What is included depends on the role: consultation content is private to the doctor and the patient,
-    // so clinics and admins only learn whether a record exists.
+    // What is included depends on the role: consultation content is limited to the patient, doctor and clinic,
+    // so admins only learn whether a record exists.
     public static class AppointmentDetailsHelper
     {
         public static object Build(Appointment a, string role)
         {
-            var seesRecord = role == "Patient" || role == "Doctor";
+            var seesRecord = role == "Patient" || role == "Doctor" || role == "Clinic";   // read access only
             var p = a.Patient;
             var d = a.Doctor;
 

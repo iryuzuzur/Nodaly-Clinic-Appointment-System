@@ -26,6 +26,11 @@
 </div>
 
 <div class="stats">
+    <a class="stat" asp-action="ChangeRequests">
+        <div class="label">Change requests</div>
+        <div class="value">@ViewBag.ChangeRequests</div>
+        <div class="hint"><span>reschedule / cancel</span></div>
+    </a>
     <a class="stat" asp-action="Doctors"><div class="label">Doctors</div><div class="value">@ViewBag.Doctors</div></a>
     <a class="stat" asp-action="Doctors">
         <div class="label">Doctor registrations</div>

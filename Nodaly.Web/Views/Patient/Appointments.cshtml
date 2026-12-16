@@ -1,12 +1,13 @@
 @{
     ViewData["Title"] = "My Appointments";
     var rows = (List<Appointment>)ViewBag.Rows;
+    var requests = (List<AppointmentRequest>)ViewBag.Requests;
 }
 
 <div class="page-head">
     <div>
         <h1>My appointments</h1>
-        <p>Track the status of your requests. You can cancel pending or approved appointments.</p>
+        <p>Track the status of your requests. Changes to pending or approved appointments need the clinic's approval.</p>
     </div>
     <a class="btn" asp-action="RequestAppointment">Request appointment</a>
 </div>
@@ -33,11 +34,16 @@
                             <td>@a.Reason</td>
                             <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
                             <td>
-                                @if (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
+                                @if (requests.Any(r => r.AppointmentId == a.Id && r.Status == RequestStatus.Pending))
                                 {
-                                    <form asp-action="Cancel" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Cancel this appointment?');">
-                                        <button class="btn btn-sm btn-danger">Cancel</button>
-                                    </form>
+                                    <span class="badge badge-warn">Request pending</span>
+                                }
+                                else if (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
+                                {
+                                    <div class="actions">
+                                        <a class="btn btn-sm btn-outline" asp-action="ChangeRequest" asp-route-id="@a.Id" asp-route-type="Reschedule">Reschedule</a>
+                                        <a class="btn btn-sm btn-danger" asp-action="ChangeRequest" asp-route-id="@a.Id" asp-route-type="Cancellation">Cancel</a>
+                                    </div>
                                 }
                             </td>
                         </tr>
@@ -47,3 +53,39 @@
         </div>
     }
 </section>
+
+@if (requests.Count > 0)
+{
+    <section class="panel" style="margin-top:12px">
+        <div class="panel-head"><h2>Request history</h2></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Sent</th><th>Appointment</th><th>Request</th><th>Reason</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var r in requests)
+                    {
+                        <tr>
+                            <td>@UiHelper.Stamp(r.CreatedAt)</td>
+                            <td>#@r.AppointmentId<div class="muted small">@UiHelper.Date(r.OriginalDate), @UiHelper.Time(r.OriginalTime)</div></td>
+                            <td>
+                                @r.Type
+                                @if (r.ProposedDate != null)
+                                {
+                                    <div class="muted small">to @UiHelper.Date(r.ProposedDate.Value), @UiHelper.Time(r.ProposedTime!.Value)</div>
+                                }
+                            </td>
+                            <td>@r.Reason</td>
+                            <td>
+                                <span class="@UiHelper.Badge(r.Status)">@r.Status</span>
+                                @if (r.ReviewNote != null)
+                                {
+                                    <div class="muted small">@r.ReviewNote</div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

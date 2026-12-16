@@ -6,7 +6,8 @@ namespace Nodaly_Clinic_Appointment_System.Models.Nodaly
     {
         Pending,
         Approved,
-        Rejected
+        Rejected,   // application declined
+        Removed     // was accepted, then removed by the clinic
     }
 
     public class Doctor

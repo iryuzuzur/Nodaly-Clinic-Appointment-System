@@ -20,6 +20,9 @@ namespace Nodaly_Clinic_Appointment_System.Data
         public DbSet<Appointment> Appointments { get; set; }
         public DbSet<ConsultationRecord> ConsultationRecords { get; set; }
         public DbSet<ActivityLog> ActivityLogs { get; set; }
+        public DbSet<AppointmentRequest> AppointmentRequests { get; set; }
+        public DbSet<EmailChangeRequest> EmailChangeRequests { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -29,6 +32,27 @@ namespace Nodaly_Clinic_Appointment_System.Data
             {
                 e.HasIndex(u => u.Email).IsUnique();
                 e.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+            });
+
+            // Status columns are concurrency tokens, so two reviewers cannot both decide a request
+            modelBuilder.Entity<AppointmentRequest>(e =>
+            {
+                e.Property(r => r.Type).HasConversion<string>().HasMaxLength(20);
+                e.Property(r => r.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+                e.HasOne(r => r.Appointment)
+                 .WithMany()
+                 .HasForeignKey(r => r.AppointmentId)
+                 .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<EmailChangeRequest>(e =>
+            {
+                e.Property(r => r.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+                e.Property(r => r.ClinicStatus).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+                e.HasOne(r => r.User)
+                 .WithMany()
+                 .HasForeignKey(r => r.UserId)
+                 .OnDelete(DeleteBehavior.Restrict);
             });
 
             // Each profile table has exactly one user (1:1), and a user has at most one profile

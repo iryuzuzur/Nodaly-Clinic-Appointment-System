@@ -63,7 +63,6 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
                 active = u.IsActive,
                 // security details and the recovery code section are for administrators only
                 locked = forAdmin && u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTime.UtcNow,
-                mustChangePassword = forAdmin && u.MustChangePassword,
                 created = UiHelper.Stamp(u.CreatedAt),
                 showRecovery = forAdmin,
                 hasRecoveryCode = forAdmin && !string.IsNullOrEmpty(u.RecoveryCode)

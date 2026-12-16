@@ -347,6 +347,9 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
         public static async Task<string?> RescheduleAsync(ApplicationDBContext db, Appointment appt,
             DateOnly date, TimeOnly time)
         {
+            if (!await db.Doctors.AnyAsync(d => d.Id == appt.DoctorId && d.ApprovalStatus == DoctorApprovalStatus.Approved))
+                return "That doctor is no longer affiliated with the clinic. Cancel the appointment instead.";
+
             await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             var open = await GetOpenSlotsAsync(db, appt.DoctorId, date, appt.Id);

@@ -11,7 +11,8 @@ using AppUser = Nodaly_Clinic_Appointment_System.Models.Nodaly.User;
 namespace Nodaly_Clinic_Appointment_System.Controllers
 {
     // Clinic (the SRS "Clinic Staff"): approves its doctors, sets schedules, handles appointment
-    // requests, manages patient records. Never reads Diagnosis / TreatmentNotes (CON-5, BR-6).
+    // requests, manages patient records. May view (never edit) consultation records of its own
+    // doctors' appointments; every such view is logged.
     [Authorize(Roles = "Clinic")]
     public class ClinicController : AppController
     {
@@ -64,6 +65,8 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             ViewBag.Doctors = await _db.Doctors.CountAsync(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Approved);
             ViewBag.PendingDoctors = await _db.Doctors.CountAsync(d => d.ClinicId == _clinic.Id && d.ApprovalStatus == DoctorApprovalStatus.Pending);
             ViewBag.Patients = await ClinicPatients().CountAsync(p => p.User.IsActive);
+            ViewBag.ChangeRequests = await _db.AppointmentRequests.CountAsync(r => r.Status == RequestStatus.Pending
+                && r.Appointment.Doctor.ClinicId == _clinic.Id);
             ViewBag.TodayList = await appts.Include(a => a.Patient).Include(a => a.Doctor)
                 .Where(a => a.AppointmentDate == today && a.Status == AppointmentStatus.Approved)
                 .OrderBy(a => a.AppointmentTime).Take(8).ToListAsync();
@@ -106,6 +109,9 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             if (a.AppointmentDate.ToDateTime(a.AppointmentTime) < DateTime.Now)
                 return Fail("That time has passed. Reschedule or cancel it instead.", BackTo(nameof(Requests)));
 
+            if (a.Doctor.ApprovalStatus != DoctorApprovalStatus.Approved)
+                return Fail("That doctor is no longer affiliated with your clinic. Cancel the appointment instead.", BackTo(nameof(Requests)));
+
             a.Status = AppointmentStatus.Approved;
             a.ApprovedByClinicId = _clinic.Id;
             await _db.SaveChangesAsync();
@@ -122,7 +128,10 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 return Fail("Only pending or approved appointments can be cancelled.", BackTo(nameof(Requests)));
 
             a.Status = AppointmentStatus.Cancelled;
+            var closed = await ChangeRequestHelper.CloseOpenAsync(_db, a, UserId, "The clinic cancelled the appointment.");
             await _db.SaveChangesAsync();
+            foreach (var r in closed)
+                await LogAsync($"Closed appointment change request #{r.Id}", "AppointmentRequests", r.Id);
             await LogAsync($"Cancelled appointment #{a.Id}", "Appointments", a.Id);
             return Done("Appointment cancelled.", BackTo(nameof(Requests)));
         }
@@ -153,6 +162,11 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
             var error = await ScheduleHelper.RescheduleAsync(_db, a, date, time);
             if (error != null) return Fail(error, nameof(Reschedule), new { id, date = date.ToString("yyyy-MM-dd") });
+
+            var closed = await ChangeRequestHelper.CloseOpenAsync(_db, a, UserId, "The clinic rescheduled the appointment.");
+            await _db.SaveChangesAsync();
+            foreach (var r in closed)
+                await LogAsync($"Closed appointment change request #{r.Id}", "AppointmentRequests", r.Id);
 
             await LogAsync($"Rescheduled appointment #{a.Id} to {date:yyyy-MM-dd} {time:HH:mm}", "Appointments", a.Id);
             return Done("Appointment rescheduled.", nameof(Requests));
@@ -381,19 +395,98 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             var d = await _db.Doctors.FirstOrDefaultAsync(x => x.Id == id && x.ClinicId == _clinic.Id);
             if (d == null) return NotFound();
 
+            // Removing a pending application rejects it; removing an accepted doctor ends the affiliation
             DoctorApprovalStatus? target = decision switch
             {
                 "Approve" => DoctorApprovalStatus.Approved,
-                "Reject" => DoctorApprovalStatus.Rejected,
+                "Remove" when d.ApprovalStatus == DoctorApprovalStatus.Pending => DoctorApprovalStatus.Rejected,
+                "Remove" when d.ApprovalStatus == DoctorApprovalStatus.Approved => DoctorApprovalStatus.Removed,
                 _ => null
             };
             if (target == null || d.ApprovalStatus == target)
                 return Fail("Nothing to change for that doctor.", BackTo(nameof(Doctors)));
 
             d.ApprovalStatus = target.Value;
+
+            var affected = 0;
+            if (target == DoctorApprovalStatus.Removed)
+            {
+                var today = DateOnly.FromDateTime(DateTime.Now);
+                affected = await _db.Appointments.CountAsync(a => a.DoctorId == d.Id && a.AppointmentDate >= today
+                    && (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved));
+                if (affected > 0)
+                    ChangeRequestHelper.Notify(_db, UserId,
+                        $"{affected} upcoming appointment(s) with {d.FullName} need review after removal.", "Requests");
+
+                var emails = await _db.EmailChangeRequests
+                    .Where(r => r.UserId == d.UserId && r.Status == RequestStatus.Pending).ToListAsync();
+                foreach (var r in emails)
+                {
+                    r.Status = RequestStatus.Rejected;
+                    if (r.ClinicStatus == RequestStatus.Pending) r.ClinicStatus = RequestStatus.Rejected;
+                }
+            }
             await _db.SaveChangesAsync();
-            await LogAsync($"{target} doctor registration: {d.FullName}", "Doctors", d.Id);
-            return Done($"{d.FullName} was {target.ToString()!.ToLower()}.", BackTo(nameof(Doctors)));
+
+            var action = target switch
+            {
+                DoctorApprovalStatus.Approved => $"Approved doctor registration: {d.FullName}",
+                DoctorApprovalStatus.Rejected => $"Rejected doctor registration: {d.FullName}",
+                _ => $"Removed doctor from clinic: {d.FullName} ({affected} upcoming appointment(s) to review)"
+            };
+            await LogAsync(action, "Doctors", d.Id);
+
+            var message = target switch
+            {
+                DoctorApprovalStatus.Approved => $"{d.FullName} was approved.",
+                DoctorApprovalStatus.Rejected => $"{d.FullName}'s application was removed.",
+                _ => $"{d.FullName} was removed. {affected} upcoming appointment(s) need your review."
+            };
+            return Done(message, BackTo(nameof(Doctors)));
+        }
+
+        // ---------------- Patient change requests + doctor email changes ----------------
+
+        public async Task<IActionResult> ChangeRequests()
+        {
+            ViewBag.Rows = await _db.AppointmentRequests
+                .Include(r => r.Appointment).ThenInclude(a => a.Patient)
+                .Include(r => r.Appointment).ThenInclude(a => a.Doctor)
+                .Where(r => r.Appointment.Doctor.ClinicId == _clinic.Id)
+                .OrderByDescending(r => r.Status == RequestStatus.Pending).ThenByDescending(r => r.CreatedAt).Take(200).ToListAsync();
+            ViewBag.EmailRows = await _db.EmailChangeRequests
+                .Include(r => r.User).ThenInclude(u => u.Doctor)
+                .Where(r => r.ClinicId == _clinic.Id)
+                .OrderByDescending(r => r.CreatedAt).Take(100).ToListAsync();
+            return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReviewChange(int id, string decision)
+        {
+            if (decision != "Approve" && decision != "Reject") return BadRequest();
+            var approve = decision == "Approve";
+
+            var (r, error) = await ChangeRequestHelper.ReviewAsync(_db, id, _clinic.Id, UserId, approve);
+            if (error != null) return Fail(error, BackTo(nameof(ChangeRequests)));
+
+            var what = r!.Type == AppointmentRequestType.Reschedule ? "rescheduling" : "cancellation";
+            await LogAsync($"{(approve ? "Approved" : "Rejected")} {what} request for appointment #{r.AppointmentId}",
+                "AppointmentRequests", r.Id);
+            return Done($"Request {(approve ? "approved" : "rejected")}.", BackTo(nameof(ChangeRequests)));
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReviewEmail(int id, string decision)
+        {
+            if (decision != "Approve" && decision != "Reject") return BadRequest();
+            var approve = decision == "Approve";
+
+            var (r, error) = await EmailChangeHelper.ClinicReviewAsync(_db, id, _clinic.Id, UserId, approve);
+            if (error != null) return Fail(error, BackTo(nameof(ChangeRequests)));
+
+            await LogAsync($"Clinic {(approve ? "approved" : "rejected")} email change request #{r!.Id}", "EmailChangeRequests", r.Id);
+            return Done(approve ? "Approved. It now goes to the admin." : "Request rejected.", BackTo(nameof(ChangeRequests)));
         }
 
         public async Task<IActionResult> Schedule(int id)
@@ -528,6 +621,10 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 .Include(x => x.Consultation)
                 .FirstOrDefaultAsync(x => x.Id == id);
             if (a == null) return NotFound();
+            if (a.Consultation != null)
+                await LogAsync($"Clinic viewed consultation record of appointment #{a.Id}",
+                    "ConsultationRecords", a.Consultation.Id);
+            Response.Headers.CacheControl = "no-store";
             return Json(AppointmentDetailsHelper.Build(a, "Clinic"));
         }
 

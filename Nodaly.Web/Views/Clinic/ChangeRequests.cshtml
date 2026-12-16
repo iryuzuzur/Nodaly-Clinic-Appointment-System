@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "Change Requests";
+    var rows = (List<AppointmentRequest>)ViewBag.Rows;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Change requests</h1>
+        <p>Rescheduling and cancellation requests from patients, and email changes from your doctors.</p>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="panel-head"><h2>Appointment requests</h2></div>
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No appointment change requests.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Appointment</th><th>Patient / doctor</th><th>Request</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var r in rows)
+                    {
+                        <tr class="row-link" tabindex="0" data-appt-url="@Url.Action("AppointmentDetails", new { id = r.AppointmentId })">
+                            <td>#@r.AppointmentId<div class="muted small">@UiHelper.Date(r.OriginalDate), @UiHelper.Time(r.OriginalTime)</div></td>
+                            <td>@r.Appointment.Patient.FullName<div class="muted small">@r.Appointment.Doctor.FullName</div></td>
+                            <td>
+                                @r.Type
+                                @if (r.ProposedDate != null)
+                                {
+                                    <div class="muted small">to @UiHelper.Date(r.ProposedDate.Value), @UiHelper.Time(r.ProposedTime!.Value)</div>
+                                }
+                            </td>
+                            <td>@r.Reason</td>
+                            <td>
+                                <span class="@UiHelper.Badge(r.Status)">@r.Status</span>
+                                @if (r.ReviewNote != null)
+                                {
+                                    <div class="muted small">@r.ReviewNote</div>
+                                }
+                            </td>
+                            <td>
+                                @if (r.Status == RequestStatus.Pending)
+                                {
+                                    <div class="actions">
+                                        <form asp-action="ReviewChange" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Approve this request?');">
+                                            <input type="hidden" name="decision" value="Approve" />
+                                            <button class="btn btn-sm">Approve</button>
+                                        </form>
+                                        <form asp-action="ReviewChange" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Reject this request?');">
+                                            <input type="hidden" name="decision" value="Reject" />
+                                            <button class="btn btn-sm btn-danger">Reject</button>
+                                        </form>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="panel" style="margin-top:12px">
+    <div class="panel-head"><h2>Doctor email changes</h2></div>
+    <partial name="_EmailRequestTable" model="(List<EmailChangeRequest>)ViewBag.EmailRows" />
+</section>

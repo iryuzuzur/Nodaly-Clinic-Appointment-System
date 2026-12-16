@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Email Requests";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Email change requests</h1>
+        <p>Final approval. Doctor requests appear for review after their clinic approves them.</p>
+    </div>
+</div>
+
+<section class="panel">
+    <partial name="_EmailRequestTable" model="(List<EmailChangeRequest>)ViewBag.Rows" />
+</section>

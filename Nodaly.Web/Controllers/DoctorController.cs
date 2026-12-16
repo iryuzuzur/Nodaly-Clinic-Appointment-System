@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -23,7 +25,10 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             var doctor = await _db.Doctors.Include(d => d.Clinic).Include(d => d.User).FirstOrDefaultAsync(d => d.UserId == uid);
             if (doctor == null || doctor.ApprovalStatus != DoctorApprovalStatus.Approved)
             {
-                context.Result = new ForbidResult();
+                // This runs before SessionGuard, so end the session here
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                TempData["Error"] = AuthHelper.AffiliationDenied;
+                context.Result = new RedirectToActionResult("SignInView", "Nodaly", null);
                 return;
             }
             _doctor = doctor;
@@ -167,7 +172,10 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 return Fail("A future appointment cannot be marked as completed.", nameof(Appointments));
 
             a.Status = AppointmentStatus.Completed;
+            var closed = await ChangeRequestHelper.CloseOpenAsync(_db, a, UserId, "The appointment was completed.");
             await _db.SaveChangesAsync();
+            foreach (var r in closed)
+                await LogAsync($"Closed appointment change request #{r.Id}", "AppointmentRequests", r.Id);
             await LogAsync($"Marked appointment #{a.Id} as completed", "Appointments", a.Id);
             return Done("Appointment marked as completed.", nameof(Appointments));
         }

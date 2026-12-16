@@ -1,0 +1,73 @@
+@{
+    var a = (Appointment)ViewBag.Appt;
+    var isMove = (AppointmentRequestType)ViewBag.Type == AppointmentRequestType.Reschedule;
+    var date = (DateOnly?)ViewBag.Date;
+    var slots = (List<TimeOnly>?)ViewBag.Slots;
+    ViewData["Title"] = isMove ? "Request Reschedule" : "Request Cancellation";
+}
+
+<div class="page-head">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p>@a.Doctor.FullName · @a.Doctor.Clinic.ClinicName · currently @UiHelper.Date(a.AppointmentDate), @UiHelper.Time(a.AppointmentTime).
+            Nothing changes until the clinic approves.</p>
+    </div>
+    <a class="btn btn-outline" asp-action="Appointments">Back</a>
+</div>
+
+@if (isMove)
+{
+    <section class="panel">
+        <div class="panel-body">
+            <form asp-action="ChangeRequest" method="get">
+                <input type="hidden" name="id" value="@a.Id" />
+                <input type="hidden" name="type" value="Reschedule" />
+                <div class="field">
+                    <label for="date">Proposed date</label>
+                    <input id="date" type="date" name="date" class="input" data-no-guard required value="@date?.ToString("yyyy-MM-dd")"
+                           min="@DateTime.Today.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
+                </div>
+                <div class="form-actions"><button class="btn btn-outline" type="submit">Show open times</button></div>
+            </form>
+        </div>
+    </section>
+}
+
+@if (!isMove || date != null)
+{
+    <section class="panel" style="margin-top:12px">
+        <div class="panel-body">
+            @if (isMove && (slots == null || slots.Count == 0))
+            {
+                <div class="empty">No open times on that date. Choose another.</div>
+            }
+            else
+            {
+                <form asp-action="ChangeRequest" asp-route-id="@a.Id" method="post">
+                    <input type="hidden" name="type" value="@ViewBag.Type" />
+                    <div class="form-grid">
+                        @if (isMove)
+                        {
+                            <input type="hidden" name="date" value="@date!.Value.ToString("yyyy-MM-dd")" />
+                            <div class="field full">
+                                <label for="time">Available time slot</label>
+                                <select id="time" name="time" class="select" required>
+                                    <option value="">Select a time</option>
+                                    @foreach (var t in slots!)
+                                    {
+                                        <option value="@t.ToString("HH:mm")">@UiHelper.Time(t)</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                        <div class="field full">
+                            <label for="reason">Reason</label>
+                            <textarea id="reason" name="reason" class="textarea" required minlength="5" maxlength="500"></textarea>
+                        </div>
+                    </div>
+                    <div class="form-actions"><button class="btn" type="submit">Send request</button></div>
+                </form>
+            }
+        </div>
+    </section>
+}

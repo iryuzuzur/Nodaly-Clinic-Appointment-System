@@ -4,6 +4,9 @@ USE clinic_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+TRUNCATE TABLE Notifications;
+TRUNCATE TABLE EmailChangeRequests;
+TRUNCATE TABLE AppointmentRequests;
 TRUNCATE TABLE ConsultationRecords;
 TRUNCATE TABLE Appointments;
 TRUNCATE TABLE DoctorScheduleBlocks;
@@ -27,7 +30,10 @@ UNION ALL SELECT 'DoctorSchedules', COUNT(*) FROM DoctorSchedules
 UNION ALL SELECT 'DoctorScheduleBlocks', COUNT(*) FROM DoctorScheduleBlocks
 UNION ALL SELECT 'Appointments', COUNT(*) FROM Appointments
 UNION ALL SELECT 'ConsultationRecords', COUNT(*) FROM ConsultationRecords
-UNION ALL SELECT 'ActivityLogs', COUNT(*) FROM ActivityLogs;
+UNION ALL SELECT 'ActivityLogs', COUNT(*) FROM ActivityLogs
+UNION ALL SELECT 'AppointmentRequests', COUNT(*) FROM AppointmentRequests
+UNION ALL SELECT 'EmailChangeRequests', COUNT(*) FROM EmailChangeRequests
+UNION ALL SELECT 'Notifications', COUNT(*) FROM Notifications;
 
 -- TO CLEAR TABLES HA
 
@@ -282,4 +288,4 @@ WHERE u.Email LIKE '%@demo.nodaly.ph'
 ORDER BY FIELD(u.Role, 'Admin', 'Clinic', 'Doctor', 'Patient'), u.Email;
 
 SELECT Status, COUNT(*) AS Appointments FROM Appointments
-WHERE PatientId IN (@pat1, @pat2, @pat3) GROUP BY Status;
+WHERE PatientId IN (@pat1, @pat2, @pat3) GROUP BY Status;

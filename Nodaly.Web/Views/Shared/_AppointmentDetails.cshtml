@@ -77,7 +77,7 @@
             } else if (d.canSeeRecord) {
                 row(c, 'Status', 'No record has been saved yet.');
             } else {
-                row(c, 'Status', d.recordSaved ? 'Saved (the content is private to the doctor and patient)' : 'Not saved yet');
+                row(c, 'Status', d.recordSaved ? 'Saved (the content is not visible to administrators)' : 'Not saved yet');
             }
         }
 

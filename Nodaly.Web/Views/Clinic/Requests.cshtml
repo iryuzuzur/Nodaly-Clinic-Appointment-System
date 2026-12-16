@@ -39,18 +39,28 @@
                             <td>@a.Id</td>
                             <td>@UiHelper.Date(a.AppointmentDate)<div class="muted small">@UiHelper.Time(a.AppointmentTime)</div></td>
                             <td>@a.Patient.FullName<div class="muted small">ID #@a.PatientId</div></td>
-                            <td>@a.Doctor.FullName</td>
+                            <td>
+                                @a.Doctor.FullName
+                                @if (a.Doctor.ApprovalStatus == DoctorApprovalStatus.Removed &&
+                                     (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved))
+                                {
+                                    <div><span class="badge badge-warn">Doctor removed – review</span></div>
+                                }
+                            </td>
                             <td>@a.Reason</td>
                             <td><span class="@UiHelper.Badge(a.Status)">@a.Status</span></td>
                             <td>
                                 <div class="actions">
-                                    @if (a.Status == AppointmentStatus.Pending && a.AppointmentDate.ToDateTime(a.AppointmentTime) >= DateTime.Now)
+                                    @if (a.Status == AppointmentStatus.Pending && a.AppointmentDate.ToDateTime(a.AppointmentTime) >= DateTime.Now && a.Doctor.ApprovalStatus == DoctorApprovalStatus.Approved)
                                     {
                                         <form asp-action="Approve" asp-route-id="@a.Id" method="post"><button class="btn btn-sm">Approve</button></form>
                                     }
                                     @if (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Approved)
                                     {
-                                        <a class="btn btn-sm btn-outline" asp-action="Reschedule" asp-route-id="@a.Id">Reschedule</a>
+                                        @if (a.Doctor.ApprovalStatus == DoctorApprovalStatus.Approved)
+                                        {
+                                            <a class="btn btn-sm btn-outline" asp-action="Reschedule" asp-route-id="@a.Id">Reschedule</a>
+                                        }
                                         <form asp-action="Cancel" asp-route-id="@a.Id" method="post" onsubmit="return confirm('Cancel this appointment?');">
                                             <button class="btn btn-sm btn-danger">Cancel</button>
                                         </form>

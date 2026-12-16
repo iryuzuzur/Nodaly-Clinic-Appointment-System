@@ -31,7 +31,7 @@ Follow these steps to create the database:
 
 ## 3. Complete Database Setup Script
 
-The following script creates the database, ten tables, primary keys, foreign keys, and indexes.
+The following script creates the database, thirteen tables, primary keys, foreign keys, and indexes.
 
 ### 3.1 Create and Select Database
 
@@ -43,7 +43,7 @@ USE clinic_db;
 
 ### 3.2 Users
 
-Stores login credentials and account information for all system roles. `FailedLoginAttempts` and `LockoutEnd` support the sign-in lockout. `MustChangePassword` is set to 1 when an admin resets a password, and the user must choose a new one at the next sign-in.
+Stores login credentials and account information for all system roles. `FailedLoginAttempts` and `LockoutEnd` support the sign-in lockout.
 
 ```sql
 CREATE TABLE Users (
@@ -55,7 +55,6 @@ CREATE TABLE Users (
     CreatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     FailedLoginAttempts INT NOT NULL DEFAULT 0,
     LockoutEnd DATETIME(6) NULL,
-    MustChangePassword TINYINT(1) NOT NULL DEFAULT 0,
     RecoveryCode VARCHAR(32) NULL,
 
     PRIMARY KEY (Id),
@@ -63,12 +62,7 @@ CREATE TABLE Users (
 );
 ```
 
-**Upgrading an existing database.** If `Users` was created before the `MustChangePassword` column existed, run this once instead of recreating the table:
-
-```sql
-ALTER TABLE Users
-    ADD COLUMN MustChangePassword TINYINT(1) NOT NULL DEFAULT 0;
-```
+**Upgrading an existing database.** Run `SQL/migration_change_requests.sql` (after the recovery code step at the end of this guide, if it applies).
 
 ### 3.3 Admins
 
@@ -133,7 +127,7 @@ CREATE TABLE Doctors (
     ContactNumber VARCHAR(20) NOT NULL,
     UserId INT NOT NULL,
     ClinicId INT NOT NULL,
-    ApprovalStatus ENUM('Pending', 'Approved', 'Rejected')
+    ApprovalStatus ENUM('Pending', 'Approved', 'Rejected', 'Removed')
         NOT NULL DEFAULT 'Pending',
 
     PRIMARY KEY (Id),
@@ -339,7 +333,93 @@ CREATE TABLE ActivityLogs (
 );
 ```
 
-### 3.11 Verify Database Tables
+### 3.11 Change Requests and Notifications
+
+Patient rescheduling/cancellation requests, email change requests and in-app messages.
+
+```sql
+CREATE TABLE IF NOT EXISTS AppointmentRequests (
+    Id INT NOT NULL AUTO_INCREMENT,
+    AppointmentId INT NOT NULL,
+    Type ENUM('Reschedule', 'Cancellation') NOT NULL,
+    Status ENUM('Pending', 'Approved', 'Rejected') NOT NULL DEFAULT 'Pending',
+    Reason VARCHAR(500) NOT NULL,
+    OriginalDate DATE NOT NULL,
+    OriginalTime TIME NOT NULL,
+    ProposedDate DATE NULL,
+    ProposedTime TIME NULL,
+    RequestedByUserId INT NOT NULL,
+    CreatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    ReviewedByUserId INT NULL,
+    ReviewedAt DATETIME(6) NULL,
+    ReviewNote VARCHAR(255) NULL,
+    -- Filled only while pending, so the unique key allows one open request per appointment
+    PendingAppointmentId INT GENERATED ALWAYS AS (IF(Status = 'Pending', AppointmentId, NULL)) STORED,
+
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_AppointmentRequests_Pending (PendingAppointmentId),
+    KEY IX_AppointmentRequests_Appointment (AppointmentId),
+    KEY IX_AppointmentRequests_Status (Status),
+
+    CONSTRAINT CHK_AppointmentRequests_Slot
+        CHECK (Type <> 'Reschedule' OR (ProposedDate IS NOT NULL AND ProposedTime IS NOT NULL)),
+    CONSTRAINT FK_AppointmentRequests_Appointments
+        FOREIGN KEY (AppointmentId) REFERENCES Appointments (Id) ON DELETE RESTRICT,
+    CONSTRAINT FK_AppointmentRequests_Requester
+        FOREIGN KEY (RequestedByUserId) REFERENCES Users (Id) ON DELETE RESTRICT,
+    CONSTRAINT FK_AppointmentRequests_Reviewer
+        FOREIGN KEY (ReviewedByUserId) REFERENCES Users (Id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS EmailChangeRequests (
+    Id INT NOT NULL AUTO_INCREMENT,
+    UserId INT NOT NULL,
+    OldEmail VARCHAR(150) NOT NULL,
+    NewEmail VARCHAR(150) NOT NULL,
+    Status ENUM('Pending', 'Approved', 'Rejected') NOT NULL DEFAULT 'Pending',
+    ClinicId INT NULL,
+    ClinicStatus ENUM('Pending', 'Approved', 'Rejected') NULL,
+    ClinicReviewedByUserId INT NULL,
+    ClinicReviewedAt DATETIME(6) NULL,
+    AdminReviewedByUserId INT NULL,
+    AdminReviewedAt DATETIME(6) NULL,
+    CreatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PendingUserId INT GENERATED ALWAYS AS (IF(Status = 'Pending', UserId, NULL)) STORED,
+
+    PRIMARY KEY (Id),
+    UNIQUE KEY UQ_EmailChangeRequests_Pending (PendingUserId),
+    KEY IX_EmailChangeRequests_User (UserId),
+    KEY IX_EmailChangeRequests_Clinic (ClinicId, Status),
+
+    CONSTRAINT FK_EmailChangeRequests_Users
+        FOREIGN KEY (UserId) REFERENCES Users (Id) ON DELETE RESTRICT,
+    CONSTRAINT FK_EmailChangeRequests_Clinics
+        FOREIGN KEY (ClinicId) REFERENCES Clinics (Id) ON DELETE RESTRICT,
+    CONSTRAINT FK_EmailChangeRequests_ClinicReviewer
+        FOREIGN KEY (ClinicReviewedByUserId) REFERENCES Users (Id) ON DELETE SET NULL,
+    CONSTRAINT FK_EmailChangeRequests_AdminReviewer
+        FOREIGN KEY (AdminReviewedByUserId) REFERENCES Users (Id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS Notifications (
+    Id INT NOT NULL AUTO_INCREMENT,
+    UserId INT NOT NULL,
+    Message VARCHAR(255) NOT NULL,
+    Page VARCHAR(50) NULL,
+    AppointmentId INT NULL,
+    CreatedAt DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    PRIMARY KEY (Id),
+    KEY IX_Notifications_UserTime (UserId, CreatedAt),
+
+    CONSTRAINT FK_Notifications_Users
+        FOREIGN KEY (UserId) REFERENCES Users (Id) ON DELETE CASCADE,
+    CONSTRAINT FK_Notifications_Appointments
+        FOREIGN KEY (AppointmentId) REFERENCES Appointments (Id) ON DELETE CASCADE
+);
+```
+
+### 3.12 Verify Database Tables
 
 ```sql
 USE clinic_db;
@@ -347,7 +427,7 @@ USE clinic_db;
 SHOW TABLES;
 ```
 
-The database contains the following ten tables:
+The database contains the following thirteen tables:
 
 1. Users
 2. Admins
@@ -359,6 +439,9 @@ The database contains the following ten tables:
 8. Appointments
 9. ConsultationRecords
 10. ActivityLogs
+11. AppointmentRequests
+12. EmailChangeRequests
+13. Notifications
 
 ---
 

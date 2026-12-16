@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+﻿using Nodaly_Clinic_Appointment_System.Models.Nodaly;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,7 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
 {
     // Applied once on AppController, so it covers every controller.
     //  1) Signs the user out after 15 minutes without activity (SRS Security: Sessions).
-    //  2) Keeps a user with a temporary password on the change-password page (SRS ADM-4).
+    //  2) Ends sessions after a password or email change, or when a doctor loses clinic access.
     public class SessionGuardAttribute : ActionFilterAttribute
     {
         public const int IdleMinutes = 15;
@@ -46,19 +47,34 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
                     return;
                 }
 
-                // The password was changed or reset since this cookie was issued
+                // Compare the cookie with the account as it is now
                 int.TryParse(auth.Principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId);
-                var hash = await http.RequestServices.GetRequiredService<ApplicationDBContext>().Users
+                var account = await http.RequestServices.GetRequiredService<ApplicationDBContext>().Users
                     .AsNoTracking().Where(u => u.Id == userId)
-                    .Select(u => u.PasswordHash).FirstOrDefaultAsync();
+                    .Select(u => new
+                    {
+                        u.PasswordHash,
+                        u.Email,
+                        Doctor = u.Doctor == null ? (DoctorApprovalStatus?)null : u.Doctor.ApprovalStatus
+                    })
+                    .FirstOrDefaultAsync();
 
-                if (hash == null || auth.Principal.FindFirst(AuthHelper.PasswordStampClaim)?.Value
-                        != AuthHelper.PasswordStamp(hash))
+                string? reason = null;
+                if (account?.Doctor != null && account.Doctor != DoctorApprovalStatus.Approved)
+                    reason = AuthHelper.AffiliationDenied;
+                else if (account == null
+                         || auth.Principal.FindFirst(AuthHelper.PasswordStampClaim)?.Value
+                             != AuthHelper.PasswordStamp(account.PasswordHash))
+                    reason = "Your session has ended. Please sign in again.";
+                else if (auth.Principal.FindFirst(ClaimTypes.Email)?.Value != account.Email)
+                    reason = "Your sign-in email was changed. Please sign in with the new one.";
+
+                if (reason != null)
                 {
                     await http.SignOutAsync(Scheme);
                     var tempData = http.RequestServices
                         .GetRequiredService<ITempDataDictionaryFactory>().GetTempData(http);
-                    tempData["Error"] = "Your session has ended. Please sign in again.";
+                    tempData["Error"] = reason;
                     context.Result = new RedirectToActionResult("SignInView", "Nodaly", null);
                     return;
                 }
@@ -68,21 +84,7 @@ namespace Nodaly_Clinic_Appointment_System.Helpers
                 await http.SignInAsync(Scheme, auth.Principal, auth.Properties);
             }
 
-            if (http.User.HasClaim("MustChangePassword", "true"))
-            {
-                var controller = context.RouteData.Values["controller"] as string;
-                var action = context.RouteData.Values["action"] as string;
-                var allowed = string.Equals(controller, "Nodaly", StringComparison.OrdinalIgnoreCase)
-                              && (string.Equals(action, "ChangePassword", StringComparison.OrdinalIgnoreCase)
-                                  || string.Equals(action, "Logout", StringComparison.OrdinalIgnoreCase));
-                if (!allowed)
-                {
-                    context.Result = new RedirectToActionResult("ChangePassword", "Nodaly", null);
-                    return;
-                }
-            }
-
             await next();
         }
     }
-}
+}

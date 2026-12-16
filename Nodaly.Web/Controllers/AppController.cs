@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nodaly_Clinic_Appointment_System.Data;
 using Nodaly_Clinic_Appointment_System.Models.Nodaly;
@@ -59,6 +60,17 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
         {
             TempData["Error"] = message;
             return ReturnUrl is { } back ? LocalRedirect(back) : RedirectToAction(action, routeValues);
+        }
+
+        // Posted from the email change panel on the Patient, Doctor and Clinic profile pages
+        [Authorize(Roles = "Patient,Doctor,Clinic"), HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> RequestEmailChange(string? newEmail, string? confirmEmail)
+        {
+            var (r, error) = await EmailChangeHelper.SubmitAsync(_db, UserId, newEmail, confirmEmail);
+            if (error != null) return Fail(error, "Profile");
+
+            await LogAsync($"Submitted email change request #{r!.Id}", "EmailChangeRequests", r.Id);
+            return Done("Email change request sent. Your email stays the same until it is approved.", "Profile");
         }
 
         // Content of the floating notifications panel (the same lists as the Notifications page)

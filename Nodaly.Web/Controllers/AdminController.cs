@@ -33,6 +33,8 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 .GroupBy(a => a.Status)
                 .Select(g => new { g.Key, N = g.Count() })
                 .ToDictionaryAsync(x => x.Key, x => x.N);
+            ViewBag.PendingEmails = await _db.EmailChangeRequests.CountAsync(r => r.Status == RequestStatus.Pending
+                && (r.ClinicStatus == null || r.ClinicStatus == RequestStatus.Approved));
             ViewBag.Recent = await _db.ActivityLogs.Include(l => l.User)
                 .OrderByDescending(l => l.ActionTime).Take(8).ToListAsync();
             return View();
@@ -86,7 +88,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
         // ---------------- Account operations ----------------
         // There is no separate "Users" page. Each role's panel (Admins, Clinics, Doctors, Patients)
-        // carries its own account buttons: edit email, reset password, activate / deactivate.
+        // carries its own account buttons: activate / deactivate.
         // After an operation the admin lands back on the panel (and filter) they came from.
 
         private static string PanelFor(UserRole role) => role switch
@@ -185,22 +187,6 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
             await LogAsync($"Updated {u.Role} account", "Users", u.Id);
             return Done("Account updated.", PanelFor(u.Role));
-        }
-
-        // SRS ADM-4: set a temporary password; the user must change it at next login
-        [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> ResetPassword(int id)
-        {
-            var user = await _db.Users.FindAsync(id);
-            if (user == null) return NotFound();
-
-            var temp = AuthHelper.GenerateTemporaryPassword();
-            user.PasswordHash = AuthHelper.HashPassword(user, temp);
-            user.MustChangePassword = true;
-            await _db.SaveChangesAsync();
-            await LogAsync($"Reset password of {user.Role} account", "Users", user.Id);
-
-            return Done($"Temporary password for {user.Email}: {temp}  (shown once, the user must change it at the next sign-in)", PanelFor(user.Role));
         }
 
         // ---------------- Doctors: view, add, update ----------------
@@ -456,6 +442,33 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
                 .Take(300).ToListAsync();
             ViewBag.Status = status;
             return View();
+        }
+
+        // ---------------- Email change requests (final approval) ----------------
+
+        public async Task<IActionResult> EmailRequests()
+        {
+            ViewBag.Rows = await _db.EmailChangeRequests
+                .Include(r => r.User).ThenInclude(u => u.Patient)
+                .Include(r => r.User).ThenInclude(u => u.Doctor)
+                .Include(r => r.User).ThenInclude(u => u.Clinic)
+                .OrderByDescending(r => r.Status == RequestStatus.Pending).ThenByDescending(r => r.CreatedAt).Take(200).ToListAsync();
+            return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReviewEmail(int id, string decision)
+        {
+            if (decision != "Approve" && decision != "Reject") return BadRequest();
+            var approve = decision == "Approve";
+
+            var (r, error) = await EmailChangeHelper.AdminReviewAsync(_db, id, UserId, approve);
+            if (error != null) return Fail(error, BackTo(nameof(EmailRequests)));
+
+            await LogAsync($"Admin {(approve ? "approved" : "rejected")} email change request #{r!.Id}", "EmailChangeRequests", r.Id);
+            if (approve)
+                await LogAsync($"Changed sign-in email of {r.User.Role} account", "Users", r.UserId);
+            return Done(approve ? "Email address changed." : "Request rejected.", BackTo(nameof(EmailRequests)));
         }
 
         // ---------------- Activity log ----------------

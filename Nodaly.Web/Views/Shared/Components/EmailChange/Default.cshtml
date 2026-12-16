@@ -1,0 +1,58 @@
+@{
+    var email = (string)ViewBag.Email;
+    var requests = (List<EmailChangeRequest>)ViewBag.Requests;
+    var pending = requests.FirstOrDefault(r => r.Status == RequestStatus.Pending);
+    var controller = (string)ViewContext.RouteData.Values["controller"]!;
+}
+
+<section class="panel" style="margin-top:12px">
+    <div class="panel-head"><h2>Request email change</h2></div>
+    <div class="panel-body">
+        @if (pending != null)
+        {
+            <p>Your request to use <strong>@pending.NewEmail</strong> is waiting for
+                @(pending.ClinicStatus == RequestStatus.Pending ? "your clinic" : "an administrator").</p>
+        }
+        else
+        {
+            <form asp-controller="@controller" asp-action="RequestEmailChange" method="post">
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="currentEmail">Current email</label>
+                        <input id="currentEmail" class="input" value="@email" readonly />
+                    </div>
+                    <div class="field">
+                        <label for="newEmail">New email</label>
+                        <input id="newEmail" type="email" name="newEmail" class="input" required maxlength="150" />
+                    </div>
+                    <div class="field">
+                        <label for="confirmEmail">Confirm new email</label>
+                        <input id="confirmEmail" type="email" name="confirmEmail" class="input" required maxlength="150" />
+                    </div>
+                </div>
+                <div class="form-actions"><button class="btn" type="submit">Request email change</button></div>
+            </form>
+        }
+    </div>
+
+    @if (requests.Count > 0)
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Requested</th><th>New email</th><th>Clinic</th><th>Admin</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var r in requests)
+                    {
+                        <tr>
+                            <td>@UiHelper.Stamp(r.CreatedAt)</td>
+                            <td>@r.NewEmail</td>
+                            <td>@(r.ClinicStatus?.ToString() ?? "—")</td>
+                            <td>@(r.AdminReviewedAt != null ? r.Status.ToString() : r.Status == RequestStatus.Pending ? "Pending" : "—")</td>
+                            <td><span class="@UiHelper.Badge(r.Status)">@r.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

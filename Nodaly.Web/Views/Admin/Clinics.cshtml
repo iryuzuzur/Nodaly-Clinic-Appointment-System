@@ -50,7 +50,7 @@
                                             <button class="btn btn-sm">Approve</button>
                                         </form>
                                     }
-                                    @if (c.ApplicationStatus != ClinicApplicationStatus.Rejected)
+                                    @if (c.ApplicationStatus != ClinicApplicationStatus.Rejected && c.ApplicationStatus == ClinicApplicationStatus.Pending)
                                     {
                                         <form asp-action="ReviewClinic" asp-route-id="@c.Id" method="post"
                                               onsubmit="return confirm('Reject this clinic?');">
@@ -58,7 +58,10 @@
                                             <button class="btn btn-sm btn-danger">Reject</button>
                                         </form>
                                     }
-                                    <partial name="_AccountActions" view-data='new ViewDataDictionary(ViewData) { { "UserId", c.UserId }, { "IsActive", c.User.IsActive }, { "What", "clinic" } }' />
+                                    @if (c.ApplicationStatus != ClinicApplicationStatus.Rejected && c.ApplicationStatus != ClinicApplicationStatus.Pending)
+                                    {
+                                        <partial name="_AccountActions" view-data='new ViewDataDictionary(ViewData) { { "UserId", c.UserId }, { "IsActive", c.User.IsActive }, { "What", "clinic" } }' />
+                                    }
                                 </div>
                             </td>
                         </tr>

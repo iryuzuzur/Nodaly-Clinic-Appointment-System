@@ -19,12 +19,14 @@ namespace Nodaly_Clinic_Appointment_System.ViewComponents
                 new MenuEntry("Doctors", "Doctors", "bi-person-badge"),
                 new MenuEntry("Patients", "Patients", "bi-people"),
                 new MenuEntry("Appointments", "Appointments", "bi-calendar-check"),
+                new MenuEntry("EmailRequests", "Email Requests", "bi-envelope"),
                 new MenuEntry("ActivityLog", "Activity Log", "bi-clock-history"),
             },
             ["Clinic"] = new[]
             {
                 new MenuEntry("Dashboard", "Dashboard", "bi-grid-1x2"),
                 new MenuEntry("Requests", "Appointment Requests", "bi-inbox"),
+                new MenuEntry("ChangeRequests", "Change Requests", "bi-arrow-left-right"),
                 new MenuEntry("Book", "Book Walk-in", "bi-calendar-plus"),
                 new MenuEntry("Patients", "Patients", "bi-people"),
                 new MenuEntry("Doctors", "Doctors & Schedules", "bi-person-badge"),

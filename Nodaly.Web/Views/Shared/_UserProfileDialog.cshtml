@@ -120,7 +120,6 @@
             var a = section('Account');
             row(a, 'Status', d.active ? 'Active' : 'Inactive' + (d.locked ? ' · locked' : ''));
             if (d.active && d.locked) row(a, 'Sign-in', 'Temporarily locked after failed attempts');
-            if (d.mustChangePassword) row(a, 'Password', 'Must be changed at next sign-in');
             row(a, 'Created', d.created);
 
             if (d.showRecovery) buildCodeSection(d);   // clinics never get this section
