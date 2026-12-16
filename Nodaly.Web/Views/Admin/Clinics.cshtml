@@ -6,8 +6,8 @@
 
 <div class="page-head">
     <div>
-        <h1>Clinic applications</h1>
-        <p>Approve or reject clinics. Only approved clinics can sign in and accept doctors.</p>
+        <h1>Clinics</h1>
+        <p>Manage clinics. Only approved clinics can sign in and accept doctors.</p>
     </div>
 </div>
 
@@ -50,12 +50,12 @@
                                             <button class="btn btn-sm">Approve</button>
                                         </form>
                                     }
-                                    @if (c.ApplicationStatus != ClinicApplicationStatus.Rejected)
+                                    @if (c.ApplicationStatus != ClinicApplicationStatus.Rejected && c.ApplicationStatus != ClinicApplicationStatus.Pending)
                                     {
                                         <form asp-action="ReviewClinic" asp-route-id="@c.Id" method="post"
-                                              onsubmit="return confirm('Reject this clinic?');">
+                                              onsubmit="return confirm('Deactivate this clinic?');">
                                             <input type="hidden" name="decision" value="Reject" />
-                                            <button class="btn btn-sm btn-danger">Reject</button>
+                                            <button class="btn btn-sm btn-danger">Deactivate</button>
                                         </form>
                                     }
                                 </div>
