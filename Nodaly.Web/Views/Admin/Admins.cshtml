@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Admins";
+    var rows = (List<Admin>)ViewBag.Rows;
+    var q = (string?)ViewBag.Q ?? "";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Admins</h1>
+        <p>Administrator accounts. Edit an email, reset a password, or activate / deactivate an account. At least one admin must stay active.</p>
+    </div>
+</div>
+
+<form method="get" class="toolbar">
+    <input type="text" name="q" value="@q" class="input" placeholder="Search by name or email" />
+    <button class="btn btn-sm">Search</button>
+    <a class="btn btn-sm btn-outline" asp-action="Admins">Reset</a>
+</form>
+
+<section class="panel">
+    @if (rows.Count == 0)
+    {
+        <div class="empty">No admins found.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Admin</th><th>Contact</th><th>Created</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var a in rows)
+                    {
+                        var u = a.User;
+                        <tr class="row-link" tabindex="0" data-profile-url="@Url.Action("UserProfile", new { id = a.UserId })">
+                            <td><strong>@a.FullName</strong><div class="muted small">@u.Email</div></td>
+                            <td>@(string.IsNullOrWhiteSpace(a.ContactNumber) ? "—" : a.ContactNumber)</td>
+                            <td>@UiHelper.Stamp(u.CreatedAt)</td>
+                            <td>
+                                <span class="@(u.IsActive ? "badge badge-ok" : "badge badge-off")">@(u.IsActive ? "Active" : "Inactive")</span>
+                                @if (u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTime.UtcNow)
+                                {
+                                    <span class="badge badge-warn">Locked</span>
+                                }
+                                @if (u.MustChangePassword)
+                                {
+                                    <span class="badge badge-warn">Must change password</span>
+                                }
+                            </td>
+                            <td>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap">
+                                    <partial name="_AccountActions" view-data='new ViewDataDictionary(ViewData) { { "UserId", a.UserId }, { "IsActive", u.IsActive }, { "What", "admin" } }' />
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<partial name="_UserProfileDialog" />

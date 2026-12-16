@@ -8,7 +8,7 @@ using AppUser = Nodaly_Clinic_Appointment_System.Models.Nodaly.User;
 
 namespace Nodaly_Clinic_Appointment_System.Controllers
 {
-    // Admin: approves clinics, manages accounts, read-only view of records, activity log.
+    // Admin: approves clinics, manages accounts (from each role's own panel), read-only view of records, activity log.
     // Never reads or selects Diagnosis / TreatmentNotes (SRS CON-5, BR-6).
     [Authorize(Roles = "Admin")]
     public class AdminController : AppController
@@ -84,31 +84,36 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             return Done($"{clinic.ClinicName} was {target.ToString()!.ToLower()}.", BackTo(nameof(Clinics)));
         }
 
-        // ---------------- User accounts ----------------
+        // ---------------- Account operations ----------------
+        // There is no separate "Users" page. Each role's panel (Admins, Clinics, Doctors, Patients)
+        // carries its own account buttons: edit email, reset password, activate / deactivate.
+        // After an operation the admin lands back on the panel (and filter) they came from.
 
-        public async Task<IActionResult> Users(string? role, string? q)
+        private static string PanelFor(UserRole role) => role switch
         {
-            var query = _db.Users
-                .Include(u => u.Admin).Include(u => u.Clinic)
-                .Include(u => u.Doctor).Include(u => u.Patient)
-                .AsQueryable();
+            UserRole.Doctor => nameof(Doctors),
+            UserRole.Patient => nameof(Patients),
+            UserRole.Clinic => nameof(Clinics),
+            _ => nameof(Admins)
+        };
 
-            if (Enum.TryParse<UserRole>(role, out var r)) query = query.Where(u => u.Role == r);
-            if (!string.IsNullOrWhiteSpace(q)) query = query.Where(u => u.Email.Contains(q));
+        public async Task<IActionResult> Admins(string? q)
+        {
+            var query = _db.Admins.Include(a => a.User).AsQueryable();
+            if (!string.IsNullOrWhiteSpace(q))
+                query = query.Where(a => a.FullName.Contains(q) || a.User.Email.Contains(q));
 
-            ViewBag.Rows = await query.OrderByDescending(u => u.CreatedAt).Take(300).ToListAsync();
-            ViewBag.Role = role;
+            ViewBag.Rows = await query.OrderBy(a => a.FullName).ToListAsync();
             ViewBag.Q = q;
             return View();
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> ToggleActive(int id, string? returnTo)
+        public async Task<IActionResult> ToggleActive(int id)
         {
-            var target = returnTo == nameof(Doctors) ? nameof(Doctors) : nameof(Users);
-
             var user = await _db.Users.FindAsync(id);
             if (user == null) return NotFound();
+            var target = PanelFor(user.Role);
 
             if (user.IsActive)
             {
@@ -139,6 +144,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             if (u == null) return NotFound();
 
             ViewBag.U = u;
+            ViewBag.Back = PanelFor(u.Role);
             return View();
         }
 
@@ -173,11 +179,12 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             {
                 ViewBag.Error = error;
                 ViewBag.U = u;
+                ViewBag.Back = PanelFor(u.Role);
                 return View();
             }
 
             await LogAsync($"Updated {u.Role} account", "Users", u.Id);
-            return Done("Account updated.", nameof(Users));
+            return Done("Account updated.", PanelFor(u.Role));
         }
 
         // SRS ADM-4: set a temporary password; the user must change it at next login
@@ -193,7 +200,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
             await _db.SaveChangesAsync();
             await LogAsync($"Reset password of {user.Role} account", "Users", user.Id);
 
-            return Done($"Temporary password for {user.Email}: {temp}  (shown once, the user must change it at the next sign-in)", nameof(Users));
+            return Done($"Temporary password for {user.Email}: {temp}  (shown once, the user must change it at the next sign-in)", PanelFor(user.Role));
         }
 
         // ---------------- Doctors: view, add, update ----------------
@@ -524,7 +531,7 @@ namespace Nodaly_Clinic_Appointment_System.Controllers
 
         // ---------------- Profile popup + recovery code ----------------
 
-        // Details of any account, opened from the Users / Patients / Doctors / Clinics lists. No recovery code in here.
+        // Details of any account, opened from the Admins / Patients / Doctors / Clinics lists. No recovery code in here.
         [HttpGet]
         public async Task<IActionResult> UserProfile(int id)
         {

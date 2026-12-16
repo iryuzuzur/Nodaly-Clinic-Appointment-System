@@ -6,7 +6,7 @@
 <div class="page-head">
     <div>
         <h1>Doctors</h1>
-        <p>Doctor profiles across all clinics. Deactivating a doctor keeps their past records.</p>
+        <p>Doctor profiles and accounts across all clinics. Edit a doctor's email, reset their password, or activate / deactivate them here. Deactivating a doctor keeps their past records.</p>
     </div>
     <a class="btn" asp-action="DoctorCreate">Add doctor</a>
 </div>
@@ -35,11 +35,7 @@
                                 <div style="display:flex; gap:6px; flex-wrap:wrap">
                                     <a class="btn btn-sm btn-outline" asp-action="DoctorEdit" asp-route-id="@d.Id">Edit</a>
                                     <a class="btn btn-sm btn-outline" asp-action="Schedule" asp-route-id="@d.Id">Schedule (@(d.Schedules.Count(s => s.IsActive)))</a>
-                                    <form asp-action="ToggleActive" asp-route-id="@d.UserId" method="post"
-                                          onsubmit="return confirm('@(d.User.IsActive ? "Deactivate" : "Activate") this doctor?');">
-                                        <input type="hidden" name="returnTo" value="Doctors" />
-                                        <button class="btn btn-sm @(d.User.IsActive ? "btn-danger" : "")">@(d.User.IsActive ? "Deactivate" : "Activate")</button>
-                                    </form>
+                                    <partial name="_AccountActions" view-data='new ViewDataDictionary(ViewData) { { "UserId", d.UserId }, { "IsActive", d.User.IsActive }, { "What", "doctor" } }' />
                                 </div>
                             </td>
                         </tr>

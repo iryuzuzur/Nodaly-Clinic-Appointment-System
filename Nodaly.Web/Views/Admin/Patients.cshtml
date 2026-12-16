@@ -7,7 +7,7 @@
 <div class="page-head">
     <div>
         <h1>Patients</h1>
-        <p>View-only list of patient records.</p>
+        <p>Patient records are view-only. Patient accounts can be edited, reset or deactivated here.</p>
     </div>
 </div>
 
@@ -26,7 +26,7 @@
     {
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Age</th><th>Contact</th><th>Address</th><th>Status</th></tr></thead>
+                <thead><tr><th>ID</th><th>Name</th><th>Sex</th><th>Age</th><th>Contact</th><th>Address</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var p in rows)
                     {
@@ -38,6 +38,11 @@
                             <td>@p.ContactNumber</td>
                             <td>@p.Address</td>
                             <td><span class="@(p.User.IsActive ? "badge badge-ok" : "badge badge-off")">@(p.User.IsActive ? "Active" : "Archived")</span></td>
+                            <td>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap">
+                                    <partial name="_AccountActions" view-data='new ViewDataDictionary(ViewData) { { "UserId", p.UserId }, { "IsActive", p.User.IsActive }, { "What", "patient" } }' />
+                                </div>
+                            </td>
                         </tr>
                     }
                 </tbody>

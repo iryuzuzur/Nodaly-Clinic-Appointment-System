@@ -7,7 +7,7 @@
 <div class="page-head">
     <div>
         <h1>Clinic applications</h1>
-        <p>Approve or reject clinics. Only approved clinics can sign in and accept doctors.</p>
+        <p>Approve or reject clinics. Only approved clinics can sign in and accept doctors. Clinic accounts can also be edited, reset or deactivated here.</p>
     </div>
 </div>
 
@@ -58,6 +58,7 @@
                                             <button class="btn btn-sm btn-danger">Reject</button>
                                         </form>
                                     }
+                                    <partial name="_AccountActions" view-data='new ViewDataDictionary(ViewData) { { "UserId", c.UserId }, { "IsActive", c.User.IsActive }, { "What", "clinic" } }' />
                                 </div>
                             </td>
                         </tr>

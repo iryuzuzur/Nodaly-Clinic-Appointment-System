@@ -1,16 +1,17 @@
 ﻿@using AppUser = Nodaly_Clinic_Appointment_System.Models.Nodaly.User
 @{
-    ViewData["Title"] = "Edit Account";
-    ViewData["Nav"] = "Users";
+    ViewData["Title"] = "Edit Email";
     var u = (AppUser)ViewBag.U;
+    var back = (string)ViewBag.Back;
+    ViewData["Nav"] = back;
 }
 
 <div class="page-head">
     <div>
-        <h1>Edit account</h1>
+        <h1>Edit email</h1>
         <p>@AuthHelper.GetDisplayName(u) · @u.Role</p>
     </div>
-    <a class="btn btn-outline" asp-action="Users">Back to accounts</a>
+    <a class="btn btn-outline" asp-action="@back">Back to @back.ToLower()</a>
 </div>
 
 @if (ViewBag.Error != null)
@@ -29,7 +30,7 @@
             </div>
             <div class="form-actions">
                 <button class="btn" type="submit">Save changes</button>
-                <a class="btn btn-outline" asp-action="Users">Cancel</a>
+                <a class="btn btn-outline" asp-action="@back">Cancel</a>
             </div>
         </form>
     </div>

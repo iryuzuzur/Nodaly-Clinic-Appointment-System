@@ -16,7 +16,6 @@ namespace Nodaly_Clinic_Appointment_System.ViewComponents
             {
                 new MenuEntry("Dashboard", "Dashboard", "bi-grid-1x2"),
                 new MenuEntry("Clinics", "Clinic Applications", "bi-building"),
-                new MenuEntry("Users", "User Accounts", "bi-person-gear"),
                 new MenuEntry("Doctors", "Doctors", "bi-person-badge"),
                 new MenuEntry("Patients", "Patients", "bi-people"),
                 new MenuEntry("Appointments", "Appointments", "bi-calendar-check"),

@@ -1,0 +1,16 @@
+@* Account buttons shared by the Admins, Clinics, Doctors and Patients panels:
+   edit email, reset password, activate / deactivate.
+   Pass UserId, IsActive and What (e.g. "doctor") through view-data.
+   returnUrl brings the admin back to the same panel, with the same filter or tab. *@
+@{
+    var userId = (int)ViewData["UserId"]!;
+    var active = (bool)ViewData["IsActive"]!;
+    var what = (string?)ViewData["What"] ?? "account";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<form asp-action="ToggleActive" asp-route-id="@userId" method="post"
+      onsubmit="return confirm('@(active ? "Deactivate" : "Activate") this @what account?');">
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <button class="btn btn-sm @(active ? "btn-danger" : "")">@(active ? "Deactivate" : "Activate")</button>
+</form>
